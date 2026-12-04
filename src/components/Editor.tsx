@@ -14,6 +14,7 @@ import {
   ChevronDown,
   Eraser,
   FilePenLine,
+  BookOpenText,
   LoaderCircle,
   LockKeyhole,
   ScanText,
@@ -34,6 +35,8 @@ import { ArchiveChoice } from './CollectionControls';
 import styles from './Editor.module.css';
 
 interface EditorProps {
+  fileImport: React.ReactNode;
+  onGuide: () => void;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
   advanced: boolean;
   recovering: boolean;
@@ -65,6 +68,8 @@ const exclusions: { key: Exclusion; label: string }[] = [
 const formatCount = new Intl.NumberFormat('ko-KR');
 
 export default function Editor({
+  fileImport,
+  onGuide,
   inputRef,
   advanced,
   recovering,
@@ -173,27 +178,97 @@ export default function Editor({
       onKeyDown={handleKeyDown}
       aria-labelledby={`${id}-title`}
     >
-      <header className={styles.header}>
-        <h2 id={`${id}-title`} className={styles.title}>
-          <span className={styles.titleIcon}>
-            <FilePenLine size={22} aria-hidden />
-          </span>
-          과제 입력
-        </h2>
-        <button
-          type="button"
-          className={styles.example}
-          onClick={() => {
-            setShowEmptyError(false);
-            onExample();
-          }}
-          disabled={busy}
-        >
-          <BookOpen size={16} aria-hidden /> 예시 불러오기
-        </button>
-      </header>
+      <div className={styles.sheet}>
+        <header className={styles.header}>
+          <h2 id={`${id}-title`} className={styles.title}>
+            <span className={styles.titleIcon}>
+              <FilePenLine size={22} aria-hidden />
+            </span>
+            과제 입력
+          </h2>
+          <button
+            type="button"
+            className={styles.example}
+            onClick={() => {
+              setShowEmptyError(false);
+              onExample();
+            }}
+            disabled={busy}
+          >
+            <BookOpen size={16} aria-hidden /> 예시 불러오기
+          </button>
+        </header>
 
-      <div className={styles.content}>
+        <div className={styles.content}>
+          <div className={styles.textGroup}>
+            <div className={styles.inputHeading}>
+              <label htmlFor={`${id}-text`} className={styles.fieldLabel}>
+                본문
+              </label>
+              {text.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.clear}
+                  disabled={busy}
+                  onClick={clearInput}
+                >
+                  <Eraser size={14} aria-hidden /> 입력 지우기
+                </button>
+              )}
+            </div>
+            <div
+              className={`${styles.writingArea} ${problem ? styles.invalid : ''}`}
+            >
+              <textarea
+                ref={inputRef}
+                id={`${id}-text`}
+                value={text}
+                readOnly={busy}
+                spellCheck={false}
+                autoCorrect="off"
+                autoComplete="off"
+                onPaste={(event) => {
+                  const area = event.currentTarget;
+                  if (
+                    area.selectionStart === 0 &&
+                    area.selectionEnd === area.value.length
+                  )
+                    onReplaceFromClipboard();
+                }}
+                onChange={(event) => {
+                  setShowEmptyError(false);
+                  onTextChange(event.target.value);
+                }}
+                aria-invalid={Boolean(problem)}
+                aria-describedby={`${id}-counts${problem ? ' ' + id + '-error' : ''}`}
+                placeholder="여기에 과제 본문을 붙여넣으세요."
+              />
+              <div id={`${id}-counts`} className={styles.counts}>
+                <span>
+                  공백 포함 <strong>{formatCount.format(characters)}</strong> /{' '}
+                  {formatCount.format(MAX_CHARS)}자
+                </span>
+                <span>
+                  {sentences === null
+                    ? '문장 수 계산 보류'
+                    : `${formatCount.format(sentences)}문장`}
+                </span>
+              </div>
+            </div>
+            {problem && (
+              <p id={`${id}-error`} className={styles.error} role="alert">
+                {problem}
+              </p>
+            )}
+          </div>
+
+          {fileImport}
+        </div>
+      </div>
+      <aside className={styles.settings} aria-label="검사 설정">
+        <h2 className={styles.sideTitle}>
+          <SlidersHorizontal size={19} aria-hidden /> 검사 설정
+        </h2>
         <div className={styles.genreRow}>
           <label htmlFor={`${id}-genre`} className={styles.fieldLabel}>
             문서 유형
@@ -264,73 +339,9 @@ export default function Editor({
             </div>
           </div>
         </details>
-        <div className={styles.textGroup}>
-          <div className={styles.inputHeading}>
-            <label htmlFor={`${id}-text`} className={styles.fieldLabel}>
-              본문
-            </label>
-            {text.length > 0 && (
-              <button
-                type="button"
-                className={styles.clear}
-                disabled={busy}
-                onClick={clearInput}
-              >
-                <Eraser size={14} aria-hidden /> 입력 지우기
-              </button>
-            )}
-          </div>
-          <div
-            className={`${styles.writingArea} ${problem ? styles.invalid : ''}`}
-          >
-            <textarea
-              ref={inputRef}
-              id={`${id}-text`}
-              value={text}
-              readOnly={busy}
-              spellCheck={false}
-              autoCorrect="off"
-              autoComplete="off"
-              onPaste={(event) => {
-                const area = event.currentTarget;
-                if (
-                  area.selectionStart === 0 &&
-                  area.selectionEnd === area.value.length
-                )
-                  onReplaceFromClipboard();
-              }}
-              onChange={(event) => {
-                setShowEmptyError(false);
-                onTextChange(event.target.value);
-              }}
-              aria-invalid={Boolean(problem)}
-              aria-describedby={`${id}-counts${problem ? ' ' + id + '-error' : ''}`}
-              placeholder="점검할 글을 여기에 붙여 넣거나 직접 입력하세요."
-            />
-            <div id={`${id}-counts`} className={styles.counts}>
-              <span>
-                공백 포함 <strong>{formatCount.format(characters)}</strong> /{' '}
-                {formatCount.format(MAX_CHARS)}자
-              </span>
-              <span>
-                {sentences === null
-                  ? '문장 수 계산 보류'
-                  : `${formatCount.format(sentences)}문장`}
-              </span>
-            </div>
-          </div>
-          {problem && (
-            <p id={`${id}-error`} className={styles.error} role="alert">
-              {problem}
-            </p>
-          )}
-        </div>
-
         <details className={styles.details}>
           <summary>
-            <span className={styles.summaryTitle}>
-              <SlidersHorizontal size={17} aria-hidden /> 검사 제외 설정
-            </span>
+            <span className={styles.summaryTitle}>검사 제외 설정</span>
             <span className={styles.summaryState}>
               {selectedCount}개 선택 <ChevronDown size={16} aria-hidden />
             </span>
@@ -360,6 +371,19 @@ export default function Editor({
           </fieldset>
         </details>
 
+        {!skipCollection && (
+          <ArchiveChoice
+            checked={retain}
+            onChange={onRetain}
+            disabled={busy}
+            advanced={advanced}
+          />
+        )}
+        <button className={styles.guideLink} type="button" onClick={onGuide}>
+          <BookOpenText size={16} aria-hidden /> 점검 기준 자세히 보기
+        </button>
+      </aside>
+      <div className={styles.submitPanel}>
         {advanced && (
           <div className={styles.transfer}>
             <p id={id + '-transfer'}>
@@ -397,14 +421,6 @@ export default function Editor({
               </label>
             )}
           </div>
-        )}
-        {!skipCollection && (
-          <ArchiveChoice
-            checked={retain}
-            onChange={onRetain}
-            disabled={busy}
-            advanced={advanced}
-          />
         )}
         <div className={styles.actions}>
           <p className={styles.privacy}>

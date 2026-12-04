@@ -1,20 +1,72 @@
 .editor {
+  display: grid;
+  grid-template-areas:
+    'sheet settings'
+    'submit settings';
+  grid-template-columns: minmax(0, 2.18fr) minmax(265px, 0.9fr);
+  align-items: start;
+  column-gap: clamp(18px, 2.5vw, 30px);
+  row-gap: 16px;
   min-width: 0;
-  width: 100%;
-  align-self: start;
-  overflow: hidden;
-  border: 1px solid #d9e3ec;
-  border-radius: 20px;
-  background: white;
-  color: var(--ink, #132c47);
-  box-shadow: 0 5px 18px rgb(24 48 77 / 4%);
+  color: var(--ink);
 }
-
+.sheet,
+.settings,
+.submitPanel {
+  min-width: 0;
+  border: 1px solid #dbddd8;
+  border-radius: 14px;
+  background: white;
+}
+.sheet {
+  grid-area: sheet;
+}
+.settings {
+  grid-area: settings;
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 2.1vw, 27px);
+  background: #f1f2ed;
+}
+.sideTitle {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #22272c;
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.sideTitle svg {
+  color: #515b63;
+}
+.guideLink {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 0;
+  border: 0;
+  background: transparent;
+  color: #2047bf;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.guideLink:hover {
+  text-decoration: underline;
+}
+.submitPanel {
+  grid-area: submit;
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 2vw, 23px);
+}
 .editor,
 .editor * {
   box-sizing: border-box;
 }
-.editor :is(button, select, textarea, input) {
+.editor :where(button, select, textarea, input) {
   font: inherit;
 }
 .editor :is(button, select, label[for]) {
@@ -42,8 +94,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 23px 28px 19px;
-  border-bottom: 1px solid #e7edf3;
+  padding: 19px 24px 0;
 }
 .title,
 .example,
@@ -66,11 +117,11 @@
 }
 .titleIcon {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   place-items: center;
-  border-radius: 11px;
-  background: #eaf0ff;
+  border-radius: 7px;
+  background: #ebefff;
   color: var(--blue, #2254da);
 }
 .editor .example {
@@ -91,8 +142,8 @@
 
 .content {
   display: grid;
-  gap: 19px;
-  padding: 22px 28px 26px;
+  gap: 12px;
+  padding: 17px 24px 23px;
 }
 .genreRow,
 .inputHeading,
@@ -103,8 +154,8 @@
   justify-content: space-between;
 }
 .genreRow {
-  justify-content: flex-start;
-  gap: 13px;
+  justify-content: space-between;
+  gap: 8px;
 }
 .fieldLabel {
   color: #243b52;
@@ -118,7 +169,8 @@
 .selectWrap select {
   appearance: none;
   min-height: 38px;
-  min-width: 124px;
+  min-width: min(124px, 100%);
+  max-width: 100%;
   padding: 6px 33px 6px 12px;
   border: 1px solid #d5dfe9;
   border-radius: 8px;
@@ -156,9 +208,9 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  border: 1px solid #bccddf;
+  border: 1px solid #c6cac9;
   border-radius: 11px;
-  background: #fcfdff;
+  background: #fdfdfb;
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
@@ -173,7 +225,7 @@
 .writingArea textarea {
   display: block;
   width: 100%;
-  min-height: 213px;
+  min-height: clamp(148px, 16vh, 215px);
   resize: vertical;
   padding: 15px 16px 4px;
   border: 0;
@@ -215,9 +267,9 @@
 }
 .details {
   min-width: 0;
-  border: 1px solid #dde6ef;
+  border: 1px solid #d9dcda;
   border-radius: 9px;
-  background: #f8fafd;
+  background: #fff;
 }
 .details summary {
   gap: 10px;
@@ -323,14 +375,24 @@
     transition: none;
   }
 }
+@media (max-width: 800px) {
+  .editor {
+    grid-template-areas: 'sheet' 'settings' 'submit';
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .settings {
+    padding: 18px;
+  }
+}
 @media (max-width: 640px) {
   .header {
-    padding: 16px;
+    padding: 14px 15px 0;
     gap: 8px;
   }
   .content {
-    padding: 16px;
-    gap: 16px;
+    padding: 12px 15px 15px;
+    gap: 10px;
   }
   .title {
     gap: 8px;
@@ -340,7 +402,7 @@
     height: 35px;
   }
   .writingArea textarea {
-    min-height: 188px;
+    min-height: 115px;
     padding: 12px;
   }
   .editor .submit {
@@ -371,17 +433,36 @@
   }
 }
 
-.classifications {display:grid;gap:10px;padding:12px 15px}
+.classifications {
+  display: grid;
+  gap: 10px;
+  padding: 12px 15px;
+}
 
 .transfer {
-  border: 1px solid #d4e0ee;
-  border-radius: 10px;
-  padding: 14px;
-  font-size: .85rem;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #dfe2df;
+  font-size: 0.85rem;
   line-height: 1.6;
   color: #405871;
 }
-.transfer p { margin: 0 0 7px; }
-.transfer a { color: #254fa8; text-decoration: underline; text-underline-offset: 2px; }
-.code { display: grid; gap: 5px; margin-top: 10px; max-width: 260px; }
-.code input { border: 1px solid #bacbdb; border-radius: 6px; padding: 7px; font: inherit; }
+.transfer p {
+  margin: 0 0 7px;
+}
+.transfer a {
+  color: #254fa8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.code {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+  max-width: 260px;
+}
+.code input {
+  border: 1px solid #bacbdb;
+  border-radius: 6px;
+  padding: 7px;
+  font: inherit;
+}

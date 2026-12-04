@@ -62,7 +62,7 @@ test('기본·고급 결과와 PDF가 같은 추정률과 분석 범위를 표�
   ).toBeLessThanOrEqual(1);
 
   await page.getByRole('link', { name: 'GPT 고급 분석', exact: true }).click();
-  await expect(page).toHaveURL(new URL('/', page.url()).href);
+  await expect(page).toHaveURL(/\/advanced\/$/);
   await expect(card).toContainText('25%');
   const pdf = await page.pdf({ format: 'A4' });
   const extracted = await extractText(new Uint8Array(pdf), {

@@ -400,7 +400,7 @@ export default function AdminWorkspace() {
               {busy ? '로그인 확인 중' : '로그인'}
             </button>
           </form>
-          <a className={styles.back} href="/">
+          <a className={styles.back} href="/advanced/">
             <ArrowLeft size={15} />
             문장 점검으로
           </a>

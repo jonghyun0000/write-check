@@ -1,9 +1,6 @@
 .box {
   min-width: 0;
-  padding: 18px;
-  border: 1px solid #d8e3ee;
-  border-radius: 13px;
-  background: #fff;
+  width: 100%;
   color: var(--ink, #132c47);
   overflow-wrap: anywhere;
 }
@@ -16,20 +13,20 @@
 }
 .intro {
   gap: 9px;
-  align-items: flex-start;
+  align-items: center;
 }
 .intro > svg {
   color: var(--blue, #2254da);
   flex-shrink: 0;
   margin-top: 2px;
 }
-.intro h3,
+.intro strong,
 .intro p,
 .selected p,
 .error {
   margin: 0;
 }
-.intro h3 {
+.intro strong {
   color: #203951;
   font-size: 1rem;
   line-height: 1.45;
@@ -47,11 +44,10 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 9px;
-  margin-top: 13px;
-  padding: 12px;
-  border: 1px dashed #abbfd3;
+  padding: 11px 13px;
+  border: 1px dashed #aeb7c1;
   border-radius: 9px;
-  background: #f8fafd;
+  background: #f8f9fa;
 }
 .drop[data-dragging='true'] {
   background: #eaf0ff;
@@ -153,8 +149,25 @@
   white-space: nowrap;
 }
 @media (max-width: 520px) {
-  .box {
-    padding: 14px;
+  .drop {
+    padding: 9px;
+    gap: 5px;
+  }
+  .intro {
+    gap: 7px;
+  }
+  .intro > svg {
+    width: 17px;
+  }
+  .intro strong {
+    font-size: 0.86rem;
+  }
+  .intro p {
+    font-size: 0.73rem;
+  }
+  .secondary {
+    padding: 5px 8px;
+    min-height: 38px;
   }
 }
 @media print {

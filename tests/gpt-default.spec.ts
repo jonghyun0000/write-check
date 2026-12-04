@@ -84,7 +84,7 @@ function gptResponse(body: Submission) {
   };
 }
 
-test('첫 화면에서 전송 범위를 미리 보고, 한 번의 동의로 GPT와 AI 사용률 확인', async ({
+test('검사 화면에서 전송 범위를 미리 보고, 한 번의 동의로 GPT와 AI 사용률 확인', async ({
   page,
 }) => {
   const calls = await mockAdvanced(page, gptResponse);
@@ -96,7 +96,7 @@ test('첫 화면에서 전송 범위를 미리 보고, 한 번의 동의로 GPT�
     )
       basic.push(request.url());
   });
-  await page.goto('/');
+  await page.goto('/advanced/');
   await expect(
     page.getByRole('link', { name: 'GPT 고급 분석', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
@@ -106,7 +106,7 @@ test('첫 화면에서 전송 범위를 미리 보고, 한 번의 동의로 GPT�
   await expect(page).toHaveURL(/\/basic\/$/);
   await expect(textBox(page)).toHaveValue(draft);
   await nav.getByRole('link', { name: 'GPT 고급 분석', exact: true }).click();
-  await expect(page).toHaveURL(new URL('/', page.url()).href);
+  await expect(page).toHaveURL(/\/advanced\/$/);
   await expect(textBox(page)).toHaveValue(draft);
   const preview = page.locator('details').filter({
     has: page.locator('summary', { hasText: 'OpenAI로 보낼 문장 미리보기' }),
@@ -141,7 +141,7 @@ test('첫 화면에서 전송 범위를 미리 보고, 한 번의 동의로 GPT�
   await expect(nav.getByRole('link', { name: '기본 점검', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(aiEstimate(page)).toContainText('0%');
   await page.goBack();
-  await expect(page).toHaveURL(new URL('/', page.url()).href);
+  await expect(page).toHaveURL(/\/advanced\/$/);
   await expect(result(page)).toContainText('조사한 인원수를 함께 적으세요.');
   expect(calls).toHaveLength(1);
 });
@@ -197,7 +197,7 @@ test('GPT 요청의 연결이 끊기면 같은 요청 ID·검사 조건으로 �
     expect(res.ok()).toBe(true);
     await route.fulfill({ json: data });
   });
-  await page.goto('/');
+  await page.goto('/advanced/');
   await textBox(page).fill(draft);
   await page.getByLabel('문서 유형', { exact: true }).selectOption('보고서');
   await submit(page).click();
@@ -228,7 +228,7 @@ test('검사 조건을 바꿔 새로 포함한 문장은 다음 동의 전까지
       json: { report: basicReport(body), collection: skipped },
     });
   });
-  await page.goto('/');
+  await page.goto('/advanced/');
   await textBox(page).fill(draft);
   await submit(page).click();
   await expect(result(page)).toBeVisible();
@@ -265,7 +265,7 @@ test('두 요청 모두 끊겨도 원문을 유지하고 다시 제출하면 GPT
     basic.push(route.request().postDataJSON());
     return route.abort('connectionreset');
   });
-  await page.goto('/');
+  await page.goto('/advanced/');
   await textBox(page).fill(draft);
   await page.getByRole('checkbox', { name: /이번 점검 결과의 보관/ }).check();
   await submit(page).click();

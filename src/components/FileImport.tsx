@@ -15,13 +15,20 @@ interface FileImportProps {
 const fileTypes = ['docx', 'doc', 'hwp', 'hwpx', 'pdf'];
 const maxBytes = 4_000_000;
 
-export default function FileImport({ onImport, disabled, hasDraft }: FileImportProps) {
+export default function FileImport({
+  onImport,
+  disabled,
+  hasDraft,
+}: FileImportProps) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
   const active = useRef<AbortController | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<{ text: string; warnings: string[] } | null>(null);
+  const [preview, setPreview] = useState<{
+    text: string;
+    warnings: string[];
+  } | null>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -63,8 +70,13 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
     const extension = selected.name.split('.').pop()?.toLowerCase() ?? '';
     if (fileCount !== 1) return setError('한 번에 파일 하나를 선택해 주세요.');
     if (!selected.name.includes('.') || !fileTypes.includes(extension))
-      return setError('DOCX, Word 97–2003 DOC, HWP, HWPX, PDF 파일을 선택해 주세요.');
-    if (!selected.size) return setError('파일이 비어 있습니다. 본문이 있는 파일을 선택해 주세요.');
+      return setError(
+        'DOCX, Word 97–2003 DOC, HWP, HWPX, PDF 파일을 선택해 주세요.',
+      );
+    if (!selected.size)
+      return setError(
+        '파일이 비어 있습니다. 본문이 있는 파일을 선택해 주세요.',
+      );
     if (selected.size > maxBytes)
       return setError('4 MB(4,000,000바이트) 이하의 문서를 선택해 주세요.');
     setFile(selected);
@@ -104,7 +116,9 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
             : '본문을 추출하지 못했습니다. 잠시 후 다시 시도해 주세요.',
         );
       if (typeof data?.text !== 'string' || !data.text.trim())
-        throw new Error('읽을 수 있는 본문이 없습니다. 원문을 복사해 직접 입력할 수 있습니다.');
+        throw new Error(
+          '읽을 수 있는 본문이 없습니다. 원문을 복사해 직접 입력할 수 있습니다.',
+        );
       setPreview({
         text: data.text,
         warnings: Array.isArray(data.warnings)
@@ -117,10 +131,10 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
           controller.signal.aborted
             ? '파일 추출 응답이 늦어 중단했습니다. 입력하던 글은 그대로입니다. 같은 파일로 다시 시도할 수 있습니다.'
             : cause instanceof TypeError
-            ? '서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.'
-            : cause instanceof Error
-              ? cause.message
-              : '문서를 처리할 수 없습니다.',
+              ? '서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.'
+              : cause instanceof Error
+                ? cause.message
+                : '문서를 처리할 수 없습니다.',
         );
     } finally {
       window.clearTimeout(timer);
@@ -132,14 +146,7 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
   }
 
   return (
-    <section className={styles.box} aria-labelledby={id + '-heading'}>
-      <div className={styles.intro}>
-        <FileUp size={20} aria-hidden="true" />
-        <div>
-          <h3 id={id + '-heading'}>파일에서 본문 가져오기</h3>
-          <p id={id + '-formats'}>Word(.docx, 97–2003 .doc), 한글(.hwp, .hwpx), PDF · 최대 4 MB</p>
-        </div>
-      </div>
+    <section className={styles.box} aria-label="파일에서 본문 가져오기">
       <div
         className={styles.drop}
         data-dragging={dragging}
@@ -167,9 +174,13 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
           aria-label="본문을 가져올 문서"
           onChange={(e) => selectFiles(e.currentTarget.files)}
         />
-        <span>
-          {file ? '다른 파일을 놓아 교체할 수 있어요.' : '문서를 여기에 놓거나 파일을 선택하세요.'}
-        </span>
+        <div className={styles.intro}>
+          <FileUp size={21} aria-hidden="true" />
+          <div>
+            <strong>Word · 한글 · PDF</strong>
+            <p id={id + '-formats'}>파일을 여기에 놓으세요 · 최대 4 MB</p>
+          </div>
+        </div>
         <button
           type="button"
           ref={chooseButton}
@@ -189,12 +200,20 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
             <span>{file.size.toLocaleString('ko-KR')}바이트</span>
           </div>
           {!preview && (
-            <p>‘본문 추출하기’를 누르면 파일 내용 전체를 WRITE CHECK의 Vercel 서버로 전송합니다.</p>
+            <p>
+              ‘본문 추출하기’를 누르면 파일 내용 전체를 WRITE CHECK의 Vercel
+              서버로 전송합니다.
+            </p>
           )}
           {preview && (
             <div className={styles.preview}>
               <label htmlFor={id + '-preview'}>추출한 본문 미리보기</label>
-              <textarea id={id + '-preview'} readOnly value={preview.text} rows={5} />
+              <textarea
+                id={id + '-preview'}
+                readOnly
+                value={preview.text}
+                rows={5}
+              />
               {preview.warnings.length > 0 && (
                 <ul>
                   {preview.warnings.map((w, i) => (
@@ -202,7 +221,9 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
                   ))}
                 </ul>
               )}
-              {hasDraft && <p>적용하면 현재 입력한 본문을 이 내용으로 교체합니다.</p>}
+              {hasDraft && (
+                <p>적용하면 현재 입력한 본문을 이 내용으로 교체합니다.</p>
+              )}
             </div>
           )}
           <div className={styles.actions}>
@@ -223,7 +244,10 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
                 className={styles.primary}
                 disabled={disabled}
                 onClick={() => {
-                  onImport(preview.text, file.name.split('.').pop()!.toLowerCase() as FileMethod);
+                  onImport(
+                    preview.text,
+                    file.name.split('.').pop()!.toLowerCase() as FileMethod,
+                  );
                   reset();
                   setApplied(true);
                   chooseButton.current?.focus();

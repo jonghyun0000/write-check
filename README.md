@@ -2,7 +2,7 @@
 
 대학생이 과제를 제출하기 전에 쓰는 무료 한국어 문장 점검 웹앱입니다. 학생은 가입하거나 API 키를 입력할 필요가 없습니다.
 
-[GPT 고급 분석](https://write-check-campus.vercel.app/) · [기본 점검](https://write-check-campus.vercel.app/basic/) · [관리자 대시보드](https://write-check-campus.vercel.app/admin/) · [출시 평가와 개선 계획](docs/release-review.ko.md)
+[서비스 소개](https://write-check-campus.vercel.app/) · [GPT 고급 분석](https://write-check-campus.vercel.app/advanced/) · [기본 점검](https://write-check-campus.vercel.app/basic/) · [관리자 대시보드](https://write-check-campus.vercel.app/admin/) · [출시 평가와 개선 계획](docs/release-review.ko.md)
 
 ## 과제 점검
 
@@ -15,7 +15,7 @@
 
 ## GPT 고급 점검
 
-홈 화면과 설치한 앱은 GPT 고급 분석으로 시작합니다. 전송 대상을 확인한 뒤 한 번의 동의로 분석을 실행합니다. 한 번에 검사 대상 앞 12문장, 문장당 최대 600자, 총 4,800자이며 자동 제외한 구간은 전송 대상에서 빠집니다. 모델이 인용한 근거를 해당 문장의 실제 구절과 대조한 뒤 표시합니다. GPT 연결 실패, 시간 초과, 무료 한도 소진 시 같은 글과 검사 설정으로 기본 점검을 마치고 전환 이유를 표시합니다. 두 모드 모두 AI 사용률 추정에 같은 한국어 분류기를 사용합니다.
+소개 화면에서 **과제 검사 시작**을 누르면 GPT 고급 분석이 열립니다. 설치한 앱은 검사 화면으로 바로 연결됩니다. 전송 대상을 확인한 뒤 한 번의 동의로 분석을 실행합니다. 한 번에 검사 대상 앞 12문장, 문장당 최대 600자, 총 4,800자이며 자동 제외한 구간은 전송 대상에서 빠집니다. 모델이 인용한 근거를 해당 문장의 실제 구절과 대조한 뒤 표시합니다. GPT 연결 실패, 시간 초과, 무료 한도 소진 시 같은 글과 검사 설정으로 기본 점검을 마치고 전환 이유를 표시합니다. 두 모드 모두 AI 사용률 추정에 같은 한국어 분류기를 사용합니다.
 
 ## 원문과 사용량
 

@@ -1,18 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import {
-  AlignLeft,
-  BookOpenText,
-  CheckCheck,
-  ChevronRight,
-  Fingerprint,
-  Info,
-  Quote,
-  Repeat2,
-  ScanText,
-  ShieldCheck,
-} from 'lucide-react';
+import { CheckCheck, Fingerprint, ShieldCheck } from 'lucide-react';
 import { countCharacters, defaultOptions, MAX_CHARS } from '../lib/analysis';
 import type { Options } from '../lib/types';
 import { runCheck } from '../lib/run-check';
@@ -20,7 +9,6 @@ import { ReceiptPanel } from './CollectionControls';
 import Editor from './Editor';
 import Review from './Review';
 import HelpDialog, { type HelpMode } from './HelpDialog';
-import PaperIllustration from './PaperIllustration';
 import InstallControl from './InstallControl';
 import installStyles from './InstallControl.module.css';
 import FileImport from './FileImport';
@@ -33,15 +21,6 @@ const example = `대학 도서관의 빈자리 문제를 살펴보기 위해 평
 
 참고문헌
 현장 관찰 기록, 도서관 좌석 이용 조사 노트.`;
-const criteria = [
-  { icon: Repeat2, title: '반복되는 표현', body: '여러 문장에 되풀이된 구절' },
-  { icon: Quote, title: '근거와 출처', body: '수치와 인용을 확인할 문장' },
-  {
-    icon: AlignLeft,
-    title: '문장 길이와 흐름',
-    body: '나누어 읽거나 다듬어 볼 대목',
-  },
-];
 function Wordmark() {
   return (
     <span className="wordmark">
@@ -299,20 +278,12 @@ export default function Workspace({
       </a>
       <header className="site-header">
         <div className="wrap header-inner">
-          <a
-            className="brand-link"
-            href="#workspace"
-            aria-label="WRITE CHECK 문장 점검"
-            onClick={(e) => {
-              e.preventDefault();
-              edit();
-            }}
-          >
+          <Link className="brand-link" href="/" aria-label="WRITE CHECK 홈">
             <Wordmark />
-          </a>
+          </Link>
           <nav aria-label="주 메뉴">
             <Link
-              href="/"
+              href="/advanced/"
               scroll={false}
               className={advanced ? 'nav-selected' : undefined}
               aria-current={advanced ? 'page' : undefined}
@@ -337,37 +308,17 @@ export default function Workspace({
         {!reviewing && (
           <section className="hero" aria-labelledby="title">
             <div className="hero-copy">
-              <div className="hero-kicker">
-                <span className="kicker-line" /> 대학생을 위한 무료 글쓰기 도구
-              </div>
+              <p className="hero-context">회원가입 없이 무료</p>
               <h1 id="title">
-                {advanced ? (
-                  <>
-                    한 문장씩, <em>GPT 고급 분석</em>
-                  </>
-                ) : (
-                  <>
-                    제출 전, <em>내 문장 점검하기</em>
-                  </>
-                )}
+                과제 <em>AI 사용률</em> 검사
               </h1>
-              <p>
-                {advanced ? (
-                  <>
-                    과제를 붙여 넣거나 파일을 올려 문장별 GPT 설명을 확인하세요.
-                    <br className="desktop-break" /> GPT 연결이 어려우면 같은
-                    글로 기본 점검을 진행합니다.
-                  </>
-                ) : (
-                  <>
-                    과제를 붙여 넣거나 파일에서 본문을 가져오세요.
-                    <br className="desktop-break" /> 반복 표현, 문장 흐름,
-                    출처를 문장별로 짚어 드립니다.
-                  </>
-                )}
+              <p className="hero-description">
+                과제를 붙여넣거나 Word·한글·PDF 파일을 올리세요.{' '}
+                {advanced
+                  ? 'AI 사용률 추정치와 문장별 수정 제안을 확인할 수 있습니다.'
+                  : 'AI 사용률 추정치와 문장별 표현·출처를 점검할 수 있습니다.'}
               </p>
             </div>
-            <PaperIllustration />
           </section>
         )}
         <div
@@ -424,6 +375,20 @@ export default function Workspace({
                   !busy && <ReceiptPanel receipt={receipt} />}
                 <Editor
                   inputRef={editorInput}
+                  onGuide={() => setHelp('guide')}
+                  fileImport={
+                    <FileImport
+                      hasDraft={!!text.trim()}
+                      disabled={busy}
+                      onImport={(value, method) => {
+                        updateText(value);
+                        setInputMethod(method);
+                        setReceipt(null);
+                        setReport(null);
+                        setPrevious(null);
+                      }}
+                    />
+                  }
                   advanced={advanced}
                   recovering={recovering}
                   field={field}
@@ -449,51 +414,7 @@ export default function Workspace({
                     else clear(example);
                   }}
                 />
-                <FileImport
-                  hasDraft={!!text.trim()}
-                  disabled={busy}
-                  onImport={(value, method) => {
-                    updateText(value);
-                    setInputMethod(method);
-                    setReceipt(null);
-                    setReport(null);
-                    setPrevious(null);
-                  }}
-                />
               </div>
-              <aside className="guide-side" aria-label="점검 도움말">
-                <div className="guide-intro">
-                  <span className="guide-emblem">
-                    <ScanText size={22} />
-                  </span>
-                  <h2>어디를 점검하나요?</h2>
-                </div>
-                <div className="criteria-list">
-                  {criteria.map(({ icon: Icon, title, body }) => (
-                    <div className="criterion" key={title}>
-                      <span>
-                        <Icon size={19} />
-                      </span>
-                      <div>
-                        <h3>{title}</h3>
-                        <p>{body}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <button className="guide-more" onClick={() => setHelp('guide')}>
-                  <BookOpenText size={16} /> 점검 기준 자세히 보기{' '}
-                  <ChevronRight size={16} />
-                </button>
-                <div className="side-privacy">
-                  <Info size={17} />
-                  <p>
-                    결과에서 AI 생성으로 분류된 글자의 비율과 분석 범위를
-                    확인하세요. 실제 AI 사용 여부는 작성 과정까지 살펴야 알 수
-                    있습니다.
-                  </p>
-                </div>
-              </aside>
             </>
           )}
         </div>
