@@ -353,7 +353,7 @@ function AdvancedSession({ report, memory }: PanelProps) {
                 </p>
               )}
               <div className={styles.action}>
-                <small>학생 무료 · 서비스 운영 한도 내에서 제공</small>
+                <small>학생 무료 · 전체 이용자 합산 하루 {ADVANCED_LIMITS.dailyCalls}회 · 한국 시간 자정 갱신</small>
                 <button
                   type="submit"
                   className={styles.primary}

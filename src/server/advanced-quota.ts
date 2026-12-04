@@ -1,6 +1,8 @@
 import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
 
-const DAILY_CALLS = 20;
+import { ADVANCED_LIMITS } from './advanced-scope.ts';
+
+const DAILY_CALLS = ADVANCED_LIMITS.dailyCalls;
 const koreanDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
 });

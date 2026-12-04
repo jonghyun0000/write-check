@@ -1,6 +1,6 @@
 import type { Report } from '../lib/types.ts';
 
-export const ADVANCED_LIMITS = { sentences: 12, perSentence: 600, totalCharacters: 4_800 } as const;
+export const ADVANCED_LIMITS = { dailyCalls: 20, sentences: 12, perSentence: 600, totalCharacters: 4_800 } as const;
 
 export interface AdvancedExcerpt {
   id: string;

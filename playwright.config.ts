@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const localURL = 'http://127.0.0.1:4173';
+const localURL = 'http://localhost:4173';
 const targetURL = process.env.BASE_URL || localURL;
 
 export default defineConfig({
@@ -32,7 +32,7 @@ export default defineConfig({
     ? undefined
     : {
         command:
-          'npm run build && npx next start -p 4173 -H 127.0.0.1',
+          'npm run build && npx next start -p 4173 -H localhost',
         url: localURL,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,

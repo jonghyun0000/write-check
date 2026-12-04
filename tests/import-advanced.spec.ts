@@ -63,3 +63,22 @@ test('심화 점검에서 전송 미리보기와 명시적 동의', async ({ pag
   await expect(page.getByText(/오늘의 무료 심화 설명 요청 한도/)).toBeVisible();
   expect(submitted).toBe(1);
 });
+
+test('기본과 고급 화면을 오갈 때 작성 중인 글과 검사 결과 보존', async ({ page }) => {
+  await page.goto('/');
+  const text = '세미나 수강생 8명의 의견을 모아 보았다.';
+  const editor = page.getByRole('textbox', { name: '본문', exact: true });
+  await editor.fill(text);
+  await page.getByRole('link', {name:'GPT 고급 분석',exact:true}).click();
+  await expect(page).toHaveURL(/\/advanced\/$/);
+  await expect(editor).toHaveValue(text);
+  await page.getByRole('button', { name: '문장 점검하기', exact: true }).click();
+  const results = page.getByRole('heading', { name: '검사 결과', exact: true });
+  await expect(results).toBeVisible();
+  await page.getByRole('link', {name:'기본 점검',exact:true}).click();
+  await expect(results).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', {name:'GPT 심화 설명',exact:true})).toBeVisible();
+  await page.getByRole('button', { name: '글 수정하기' }).click();
+  await expect(editor).toHaveValue(text);
+});
