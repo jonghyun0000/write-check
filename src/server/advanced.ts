@@ -1,11 +1,12 @@
-import { parseCollection, recordCheck } from './collection.ts';
+import { parseCollection, recordCheck, type ValidatedAdvanced } from './collection.ts';
 import { DocumentError } from './parsers/limits.ts';
 import { parseOptions } from './request-input.ts';
+import { reportResponse } from './report-response.ts';
 import { estimateAi } from './ai-estimate.ts';
 import { quotaConfigured, reserveAdvancedCall } from './advanced-quota.ts';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { analyze, countCharacters, MAX_CHARS } from '../lib/analysis.ts';
-import type { Options } from '../lib/types.ts';
+import type { Options, Report } from '../lib/types.ts';
 import { advancedScope, type AdvancedExcerpt } from './advanced-scope.ts';
 
 const MODEL = 'gpt-5.4-mini';
@@ -162,14 +163,47 @@ export function getAdvanced(config = credentials()) {
   return reply(availability(config));
 }
 
+async function requestReview(request: Request, report: Report, config: Credentials, accessCode: unknown, fetchProvider: typeof fetch, reserve: typeof reserveAdvancedCall) {
+  if (!config.apiKey || !config.quotaReady) throw new ServiceError(503, 'unconfigured', '현재 GPT 고급 분석에 연결할 수 없습니다.');
+  if (config.accessCode && !accessMatches(accessCode, config.accessCode)) {
+    throw new ServiceError(403, 'access_denied', '고급 분석 접근 코드를 확인해 주세요.');
+  }
+  const excerpts = advancedScope(report);
+  if (!excerpts.length) throw new ServiceError(422, 'no_excerpt', '고급 분석에 전송할 본문이 없습니다.');
+  let hasQuota: boolean;
+  try { hasQuota = await reserve(); }
+  catch { throw new ServiceError(503, 'quota_unavailable', '오늘의 이용 한도를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.'); }
+  if (!hasQuota) throw new ServiceError(429, 'daily_limit', '오늘 준비한 무료 고급 분석 횟수를 모두 사용했습니다.');
+  request.signal.throwIfAborted();
+  const timeout = AbortSignal.timeout(35_000);
+  let response: Response, raw: string;
+  try {
+    response = await fetchProvider('https://api.openai.com/v1/responses', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + config.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify(providerBody(excerpts, report.options.genre)),
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.any([request.signal, timeout]),
+    });
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => {});
+      if (response.status === 429) throw new ServiceError(429, 'provider_limit', '외부 모델의 이용 한도에 도달했습니다.');
+      throw new ServiceError(502, 'provider_error', '외부 모델에 연결하지 못했습니다.');
+    }
+    raw = await readBounded(response.body, OUTPUT_BYTES, badOutput());
+  } catch (error) {
+    if (error instanceof ServiceError) throw error;
+    if (timeout.aborted || (error instanceof Error && error.name === 'TimeoutError')) {
+      throw new ServiceError(504, 'timeout', '외부 모델이 제한 시간 안에 응답하지 않았습니다.');
+    }
+    throw new ServiceError(502, 'provider_error', '외부 모델 응답을 받지 못했습니다.');
+  }
+  let output: unknown;
+  try { output = JSON.parse(raw); } catch { throw badOutput(); }
+  return checkedResult(output, excerpts, report.counts.eligible);
+}
+
 export async function postAdvanced(request: Request, config = credentials(), fetchProvider: typeof fetch = fetch, reserve = reserveAdvancedCall) {
   try {
-    const { available, accessRequired } = availability(config);
-    if (!available) throw new ServiceError(503, 'unconfigured', '고급 분석 서버가 아직 설정되지 않았습니다.');
     const data = await parseRequest(request);
-    if (accessRequired && (!config.accessCode || !accessMatches(data.accessCode, config.accessCode))) {
-      throw new ServiceError(403, 'access_denied', '고급 분석 접근 코드를 확인해 주세요.');
-    }
     if (data.consent !== true) throw new ServiceError(400, 'consent', '외부 AI 분석에 동의해야 요청할 수 있습니다.');
     if (typeof data.text !== 'string' || !data.text.trim() || !validOptions(data.options)) {
       throw new ServiceError(400, 'invalid_input', '본문과 검사 조건을 확인해 주세요.');
@@ -177,36 +211,22 @@ export async function postAdvanced(request: Request, config = credentials(), fet
     if (countCharacters(data.text) > MAX_CHARS) throw new ServiceError(413, 'too_long', '한 번에 20,000자까지 분석할 수 있습니다.');
     const context = parseCollection(data.collection);
     const report = analyze(data.text, parseOptions(data.options));
-    const excerpts = advancedScope(report);
-    if (!excerpts.length) throw new ServiceError(422, 'no_excerpt', '고급 분석에 전송할 본문이 없습니다.');
-    let hasQuota: boolean;
-    try { hasQuota = await reserve(); }
-    catch { throw new ServiceError(503, 'quota_unavailable', '오늘의 이용 한도를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.'); }
-    if (!hasQuota) throw new ServiceError(429, 'daily_limit', '오늘 준비한 무료 고급 분석 횟수를 모두 사용했습니다.');
-    const timeout = AbortSignal.timeout(35_000);
-    let response: Response, raw: string;
+    const includeReport = data.includeReport === true;
+    let advanced: ValidatedAdvanced | undefined;
+    let fallback: { code: string; message: string } | undefined;
     try {
-      response = await fetchProvider('https://api.openai.com/v1/responses', {
-        method: 'POST', headers: { Authorization: 'Bearer ' + config.apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify(providerBody(excerpts, data.options.genre)),
-        cache: 'no-store', redirect: 'error', signal: AbortSignal.any([request.signal, timeout]),
-      });
-      if (response.status === 429) throw new ServiceError(429, 'provider_limit', '외부 모델의 이용 한도에 도달했습니다.');
-      if (!response.ok) throw new ServiceError(502, 'provider_error', '외부 모델에 연결하지 못했습니다. 기본 점검 결과는 계속 사용할 수 있습니다.');
-      raw = await readBounded(response.body, OUTPUT_BYTES, badOutput());
+      advanced = await requestReview(request, report, config, data.accessCode, fetchProvider, reserve);
     } catch (error) {
-      if (error instanceof ServiceError) throw error;
-      if (timeout.aborted || (error instanceof Error && error.name === 'TimeoutError')) {
-        throw new ServiceError(504, 'timeout', '외부 모델이 제한 시간 안에 응답하지 않았습니다.');
-      }
-      throw new ServiceError(502, 'provider_error', '외부 모델 응답을 받지 못했습니다.');
+      request.signal.throwIfAborted();
+      if (!includeReport || !(error instanceof ServiceError)) throw error;
+      fallback = { code: error.code, message: error.message };
     }
-    let output: unknown;
-    try { output = JSON.parse(raw); } catch { throw badOutput(); }
-    const result = checkedResult(output, excerpts, report.counts.eligible);
-    if (context.retainContent && !context.skip) report.aiEstimate = await estimateAi(report);
-    const collection = await recordCheck(context, report, result);
-    return reply({ ...result, collection });
+    request.signal.throwIfAborted();
+    if (includeReport || (context.retainContent && !context.skip)) report.aiEstimate = await estimateAi(report);
+    request.signal.throwIfAborted();
+    const collection = await recordCheck(context, report, advanced);
+    if (includeReport) return await reportResponse(request, { report, ...advanced, fallback, collection });
+    return reply({ ...advanced, collection });
   } catch (error) {
     const failure = error instanceof ServiceError ? error : error instanceof DocumentError ? new ServiceError(error.status, 'invalid_input', error.message) : new ServiceError(500, 'analysis_error', '고급 분석을 완료하지 못했습니다.');
     return reply({ error: failure.message, code: failure.code }, failure.status);

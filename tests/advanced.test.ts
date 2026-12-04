@@ -135,3 +135,100 @@ test('exhausted or unavailable quota never submits; 429, timeout, malformed, ref
     assert.doesNotMatch(await result.text(), /sensitive|캠퍼스|credential/);
   }
 });
+
+test('one submission returns the basic report and estimate alongside GPT notes or a specific fallback', async () => {
+  const noQuota = async () => false;
+  const quotaDown = async () => { throw Error('storage unavailable'); };
+  const reviewed = async () => upstream([{ sentenceId: 's1', notes: [] }]);
+  const scenarios = [
+    { code: undefined, fetch: reviewed, calls: 1 },
+    { code: 'unconfigured', config: { quotaReady: true }, calls: 0 },
+    { code: 'unconfigured', config: { apiKey: 'test', quotaReady: false }, calls: 0 },
+    { code: 'access_denied', config: { ...publicConfig, accessCode: 'test' }, calls: 0 },
+    { code: 'daily_limit', reserve: noQuota, calls: 0 },
+    { code: 'quota_unavailable', reserve: quotaDown, calls: 0 },
+    { code: 'no_excerpt', text: '참고문헌\n한국어 문헌.', calls: 0 },
+    { code: 'provider_error', fetch: async () => { throw TypeError('offline'); }, calls: 1 },
+    { code: 'provider_error', fetch: async () => new Response('private', { status: 503 }), calls: 1 },
+    { code: 'provider_limit', fetch: async () => new Response(null, { status: 429 }), calls: 1 },
+    { code: 'timeout', fetch: async () => { throw new DOMException('slow', 'TimeoutError'); }, calls: 1 },
+    { code: 'invalid_response', fetch: async () => upstream([]), calls: 1 },
+  ];
+  for (const scenario of scenarios) {
+    const input = { ...body(scenario.text), includeReport: true, collection: { skip: true } };
+    let calls = 0;
+    const result = await postAdvanced(request(input), scenario.config ?? publicConfig, async () => {
+      calls++;
+      return (scenario.fetch ?? reviewed)();
+    }, scenario.reserve ?? yes);
+    assert.equal(result.status, 200);
+    const data = await result.json();
+    assert.equal(data.report.text, input.text);
+    assert.equal(data.report.aiEstimate.status, 'insufficient');
+    assert.equal(data.collection.statistics, 'skipped');
+    assert.equal(calls, scenario.calls);
+    if (scenario.code) {
+      assert.equal(data.fallback.code, scenario.code);
+      assert.ok(data.fallback.message);
+      assert.equal(data.model, undefined);
+      assert.equal(data.notes, undefined);
+    } else {
+      assert.equal(data.fallback, undefined);
+      assert.deepEqual(data.reviewedIds, ['s1']);
+    }
+  }
+});
+
+test('a combined check records only the completed mode and archives its displayed estimate on consent', async t => {
+  const env = {
+    WRITE_CHECK_COLLECTION_ENABLED: 'true',
+    SUPABASE_URL: 'https://db.example.test',
+    SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+    WRITE_CHECK_DATABASE_TOKEN: 't'.repeat(32),
+  };
+  const previous = Object.fromEntries(Object.keys(env).map(k => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  t.after(() => {
+    for (const [k, v] of Object.entries(previous)) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  });
+  const records: Record<string, unknown>[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, 'https://db.example.test/rest/v1/rpc/write_check_record');
+    records.push(JSON.parse(String(init.body)));
+    return Response.json({ recorded: true, created: true, saved: true, expires_at: '2027-01-01T00:00:00Z' });
+  });
+  for (const mode of ['gpt', 'basic']) {
+    const requestId = crypto.randomUUID();
+    const input = { ...body(), includeReport: true, collection: {
+      requestId, field: '기타', inputMethod: 'paste', retainContent: true, deletionToken: 'X'.repeat(43),
+    } };
+    const provider = mode === 'gpt' ? async () => upstream([{sentenceId:'s1',notes:[]}]) : async () => new Response(null,{status:503});
+    const result = await postAdvanced(request(input), publicConfig, provider, yes);
+    const data = await result.json();
+    const matches = records.filter(r => r.p_id === requestId);
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].p_mode, mode);
+    assert.equal(data.collection.retention, 'saved');
+    assert.equal(data.collection.deletionToken, input.collection.deletionToken);
+    assert.doesNotMatch(JSON.stringify(records), /X{43}/);
+    const archive = matches[0].p_report as {basic: unknown; advanced?: unknown};
+    assert.deepEqual(archive.basic, data.report);
+    assert.equal(Boolean(archive.advanced), mode === 'gpt');
+  }
+});
+
+test('combined fallback is available only for valid same-origin, consented requests', async () => {
+  const noCalls = async () => assert.fail('must not reserve a GPT call');
+  for (const invalid of [
+    request({ ...body(), includeReport: true }, { origin: 'https://other.test' }),
+    request({ ...body(), includeReport: true, consent: false }),
+    request({ ...body(), includeReport: true, text: '' }),
+    request({ ...body(), includeReport: true, collection: { retainContent: true } }),
+  ]) {
+    const result = await postAdvanced(invalid, { quotaReady: false }, noCalls, noCalls);
+    assert.ok(result.status >= 400 && result.status < 500);
+    assert.equal((await result.json()).report, undefined);
+  }
+});

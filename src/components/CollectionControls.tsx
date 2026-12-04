@@ -27,14 +27,14 @@ export function ArchiveChoice({
           onChange={(e) => onChange(e.target.checked)}
         />
         <strong>
-          이번 {advanced ? 'GPT 결과' : '점검 결과'}의 보관에 동의합니다{' '}
-          <small>(선택)</small>
+          이번 점검 결과의 보관에 동의합니다 <small>(선택)</small>
         </strong>
       </label>
       <p id={id}>
-        서비스 개선을 위해 운영자가 과제 원문, 문장별 결과, AI 사용률 추정 결과
-        {advanced ? ', GPT 설명' : ''}를 열람할 수 있습니다. 보관 기간은
-        30일이며, 발급되는 삭제 코드로 먼저 지울 수 있습니다.
+        서비스 개선을 위해 운영자가 과제 원문, 문장별 결과, AI 사용률 추정
+        결과를 열람할 수 있습니다.{' '}
+        {advanced && 'GPT 분석이 완료되면 해당 설명도 함께 보관합니다. '}
+        보관 기간은 30일이며, 발급되는 삭제 코드로 먼저 지울 수 있습니다.
       </p>
     </div>
   );
@@ -47,17 +47,31 @@ export function ReceiptPanel({
 }) {
   const [copied, setCopied] = useState(false);
   if (!receipt || receipt.retention === 'not_requested') return null;
-  if (receipt.retention === 'unavailable')
+  const token = receipt.deletionToken;
+  const uncertain = receipt.retention === 'unavailable';
+  if (uncertain && !token)
     return (
       <p className={styles.receipt} role="status">
         검사는 완료했습니다. 서버에서 결과 보관을 확인하지 못했습니다.
       </p>
     );
-  const token = receipt.deletionToken;
   return (
-    <section className={styles.receipt} aria-label="보관된 결과">
-      <strong>결과를 보관했습니다.</strong>
-      {receipt.expiresAt && (
+    <section
+      className={styles.receipt}
+      aria-label={uncertain ? '결과 보관 상태' : '보관된 결과'}
+    >
+      <strong>
+        {uncertain
+          ? '결과 보관 여부를 확인할 수 없습니다.'
+          : '결과를 보관했습니다.'}
+      </strong>
+      {uncertain && (
+        <p>
+          서버에 결과가 도착했을 수 있습니다. 아래 코드를 보관하면 저장된 결과를
+          삭제할 수 있습니다.
+        </p>
+      )}
+      {!uncertain && receipt.expiresAt && (
         <span>
           {' '}
           삭제 예정일{' '}

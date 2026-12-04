@@ -1,28 +1,14 @@
 import { parseCollection, recordCheck } from '../../../server/collection.ts';
-import { promisify } from 'node:util';
-import { gzip } from 'node:zlib';
+import { reportResponse } from '../../../server/report-response.ts';
 import { estimateAi } from '../../../server/ai-estimate.ts';
 import { analyze, countCharacters, MAX_CHARS } from '../../../lib/analysis.ts';
 import { DocumentError } from '../../../server/parsers/limits.ts';
-import { checkSource, inputError, isRecord, mediaType, parseOptions, PRIVATE_HEADERS, readRequestBytes } from '../../../server/request-input.ts';
+import { checkSource, inputError, isRecord, mediaType, parseOptions, readRequestBytes } from '../../../server/request-input.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
-const compress = promisify(gzip);
 const REQUEST_BYTES = 384 * 1024;
-
-function acceptsGzip(header: string | null) {
-  let wildcard = false;
-  for (const part of (header ?? '').toLowerCase().split(',')) {
-    const [encoding, ...params] = part.trim().split(';');
-    const quality = params.map(s => s.trim()).find(s => s.startsWith('q='));
-    const allowed = !quality || Number(quality.slice(2)) > 0;
-    if (encoding.trim() === 'gzip') return allowed;
-    if (encoding.trim() === '*') wildcard = allowed;
-  }
-  return wildcard;
-}
 
 export async function POST(request: Request) {
   try {
@@ -39,12 +25,6 @@ export async function POST(request: Request) {
     const report = analyze(data.text, options);
     report.aiEstimate = await estimateAi(report);
     const collection = await recordCheck(context, report);
-    const json = JSON.stringify({ report, collection });
-    const headers = new Headers({ ...PRIVATE_HEADERS, 'Content-Type': 'application/json; charset=utf-8', Vary: 'Accept-Encoding' });
-    if (json.length >= 96_000 && acceptsGzip(request.headers.get('accept-encoding'))) {
-      headers.set('Content-Encoding', 'gzip');
-      return new Response(new Uint8Array(await compress(json)), { headers });
-    }
-    return new Response(json, { headers });
+    return await reportResponse(request, { report, collection });
   } catch (e) { return inputError(e); }
 }

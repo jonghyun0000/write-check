@@ -38,7 +38,7 @@ test('기본·고급 결과와 PDF가 같은 추정률과 분석 범위를 표�
   page,
 }) => {
   await mockCheck(page, [ready, measuredZero]);
-  await page.goto('/');
+  await page.goto('/basic/');
   await page
     .getByRole('textbox', { name: '본문', exact: true })
     .fill('검토한 내용을 적었다. '.repeat(54));
@@ -62,7 +62,7 @@ test('기본·고급 결과와 PDF가 같은 추정률과 분석 범위를 표�
   ).toBeLessThanOrEqual(1);
 
   await page.getByRole('link', { name: 'GPT 고급 분석', exact: true }).click();
-  await expect(page).toHaveURL(/\/advanced\/$/);
+  await expect(page).toHaveURL(new URL('/', page.url()).href);
   await expect(card).toContainText('25%');
   const pdf = await page.pdf({ format: 'A4' });
   const extracted = await extractText(new Uint8Array(pdf), {
@@ -82,6 +82,8 @@ test('기본·고급 결과와 PDF가 같은 추정률과 분석 범위를 표�
     expect(printed).toContain(item);
   }
 
+  await page.getByRole('link', { name: '기본 점검', exact: true }).click();
+  await expect(page).toHaveURL(/\/basic\/$/);
   await page.getByRole('button', { name: '글 수정하기' }).click();
   await upload(page).click();
   await expect(card).toContainText('0%');
@@ -100,7 +102,7 @@ test('한국어 부족·모델 일시 중단·과거 미측정은 0% 대신 각 
     { status: 'unavailable', eligibleChars: 300, version: ready.version },
     undefined,
   ]);
-  await page.goto('/');
+  await page.goto('/basic/');
   await page
     .getByRole('textbox', { name: '본문', exact: true })
     .fill('모델 표시를 확인한다.');

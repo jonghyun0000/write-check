@@ -3,13 +3,14 @@ import { test, expect } from './browser';
 test('선택한 목적과 분야, 검사마다 새로 받는 보관 동의와 삭제 코드', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/basic/');
   const checks: { purpose: string; field: string; retainContent: boolean }[] =
     [];
-  const token = 'u'.repeat(43);
+  let token: string | undefined;
   await page.route('**/api/check/', async (route) => {
     const body = route.request().postDataJSON();
     checks.push(body.collection);
+    if (body.collection.retainContent) token = body.collection.deletionToken;
     const res = await route.fetch({
       postData: { ...body, collection: { skip: true } },
     });
@@ -42,7 +43,10 @@ test('선택한 목적과 분야, 검사마다 새로 받는 보관 동의와 �
   await page.getByRole('button', { name: '문장 점검하기' }).click();
   await expect(
     page.getByRole('textbox', { name: '결과 삭제 코드' }),
-  ).toHaveValue(token);
+  ).toHaveValue(/^[A-Za-z0-9_-]{43}$/);
+  expect(
+    await page.getByRole('textbox', { name: '결과 삭제 코드' }).inputValue(),
+  ).toBe(token);
   await page.getByRole('button', { name: '글 수정하기' }).click();
   await expect(consent).not.toBeChecked();
   await page.getByRole('button', { name: '문장 점검하기' }).click();

@@ -14,7 +14,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { countCharacters, defaultOptions, MAX_CHARS } from '../lib/analysis';
-import type { Options, Report } from '../lib/types';
+import type { Options } from '../lib/types';
+import { runCheck } from '../lib/run-check';
 import { ReceiptPanel } from './CollectionControls';
 import Editor from './Editor';
 import Review from './Review';
@@ -53,7 +54,7 @@ function Wordmark() {
 }
 
 export default function Workspace({
-  mode = 'basic',
+  mode = 'advanced',
 }: {
   mode?: 'basic' | 'advanced';
 }) {
@@ -80,10 +81,15 @@ export default function Workspace({
     setReceipt,
   } = useWorkspaceSession();
   const [retain, setRetain] = useState(false);
-  const attemptId = useRef<{ payload: string; id: string } | null>(null);
+  const attemptId = useRef<{
+    payload: string;
+    id: string;
+    deletionToken?: string;
+  } | null>(null);
   const [help, setHelp] = useState<HelpMode | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [recovering, setRecovering] = useState(false);
   const [pendingOptions, setPendingOptions] = useState<Options | null>(null);
   const [retryOptions, setRetryOptions] = useState<Options | null>(null);
   const active = useRef<AbortController | null>(null);
@@ -100,6 +106,7 @@ export default function Workspace({
     active.current?.abort();
     active.current = null;
     setBusy(false);
+    setRecovering(false);
     setPendingOptions(null);
     setRetryOptions(null);
   }
@@ -149,7 +156,12 @@ export default function Workspace({
       setPrevious(null);
     }
   }
-  async function submit(nextOptions = options, adjust = false) {
+  async function submit(
+    nextOptions = options,
+    adjust = false,
+    accessCode = '',
+  ) {
+    if (!adjust && active.current) return;
     if (!text.trim() || countCharacters(text) > MAX_CHARS) {
       setError(
         !text.trim()
@@ -164,7 +176,6 @@ export default function Workspace({
     setBusy(true);
     setError('');
     if (adjust) setPendingOptions(nextOptions);
-    const timer = window.setTimeout(() => controller.abort(), 65_000);
     const payload = JSON.stringify([
       text,
       nextOptions,
@@ -173,48 +184,54 @@ export default function Workspace({
       inputMethod,
       retain,
       adjust,
+      advanced,
     ]);
-    if (attemptId.current?.payload !== payload)
-      attemptId.current = { payload, id: crypto.randomUUID() };
+    if (attemptId.current?.payload !== payload) {
+      // The same consented run keeps control of withdrawal even if its response is lost.
+      const archive = retain && !adjust && text !== example;
+      const deletionToken = archive
+        ? btoa(
+            String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))),
+          )
+            .replaceAll('+', '-')
+            .replaceAll('/', '_')
+            .replace(/=+$/, '')
+        : undefined;
+      attemptId.current = { payload, id: crypto.randomUUID(), deletionToken };
+    }
+    const { id: requestId, deletionToken } = attemptId.current;
     const collection =
       adjust || text === example
-        ? { skip: true }
+        ? { skip: true as const }
         : {
-            requestId: attemptId.current.id,
+            requestId,
             field,
             purpose,
             inputMethod,
             retainContent: retain,
+            deletionToken,
           };
-    try {
-      const response = await fetch('/api/check/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, options: nextOptions, collection }),
-        signal: controller.signal,
-        cache: 'no-store',
+    if (deletionToken)
+      setReceipt({
+        statistics: 'unavailable',
+        retention: 'unavailable',
+        deletionToken,
       });
-      const data = await response.json().catch(() => null);
+    try {
+      const result = await runCheck(
+        text,
+        nextOptions,
+        collection,
+        controller.signal,
+        advanced && !adjust,
+        accessCode,
+        () => {
+          if (controller === active.current) setRecovering(true);
+        },
+      );
       if (controller !== active.current) return;
-      if (!response.ok)
-        throw new Error(
-          typeof data?.error === 'string'
-            ? data.error
-            : '서버에서 점검을 마치지 못했습니다. 잠시 후 다시 시도해 주세요.',
-        );
-      const next: Report | undefined = data?.report;
-      if (
-        !next ||
-        next.text !== text ||
-        !next.options ||
-        !Array.isArray(next.sentences) ||
-        !next.counts ||
-        typeof next.version !== 'string'
-      ) {
-        throw new Error(
-          '이번 요청과 일치하는 결과를 받지 못했습니다. 다시 점검해 주세요.',
-        );
-      }
+      const next = result.report;
+      if (result.outcome) advancedMemory.set(next, result.outcome);
       if (
         !adjust &&
         report &&
@@ -223,7 +240,17 @@ export default function Workspace({
       )
         setPrevious(report);
       if (!adjust) {
-        setReceipt(data.collection ?? null);
+        setReceipt(
+          deletionToken && result.collection?.retention !== 'not_requested'
+            ? {
+                statistics: 'unavailable',
+                retention: 'unavailable',
+                ...result.collection,
+                deletionToken:
+                  result.collection?.deletionToken ?? deletionToken,
+              }
+            : (result.collection ?? null),
+        );
         setRetain(false);
       }
       attemptId.current = null;
@@ -244,10 +271,10 @@ export default function Workspace({
               : '점검을 마치지 못했습니다. 다시 시도해 주세요.',
       );
     } finally {
-      window.clearTimeout(timer);
       if (controller === active.current) {
         active.current = null;
         setBusy(false);
+        setRecovering(false);
         setPendingOptions(null);
       }
     }
@@ -275,18 +302,18 @@ export default function Workspace({
             <Link
               href="/"
               scroll={false}
-              className={!advanced ? 'nav-selected' : undefined}
-              aria-current={!advanced ? 'page' : undefined}
-            >
-              기본 점검
-            </Link>
-            <Link
-              href="/advanced/"
-              scroll={false}
               className={advanced ? 'nav-selected' : undefined}
               aria-current={advanced ? 'page' : undefined}
             >
               GPT 고급 분석
+            </Link>
+            <Link
+              href="/basic/"
+              scroll={false}
+              className={!advanced ? 'nav-selected' : undefined}
+              aria-current={!advanced ? 'page' : undefined}
+            >
+              기본 점검
             </Link>
           </nav>
           <button className="header-private" onClick={() => setHelp('privacy')}>
@@ -315,10 +342,9 @@ export default function Workspace({
               <p>
                 {advanced ? (
                   <>
-                    먼저 기본 점검을 마치고, 더 읽어 볼 문장의 GPT 설명을
-                    요청하세요.
-                    <br className="desktop-break" /> OpenAI에 보낼 구간을 직접
-                    확인할 수 있습니다.
+                    과제를 붙여 넣거나 파일을 올려 문장별 GPT 설명을 확인하세요.
+                    <br className="desktop-break" /> GPT 연결이 어려우면 같은
+                    글로 기본 점검을 진행합니다.
                   </>
                 ) : (
                   <>
@@ -349,11 +375,8 @@ export default function Workspace({
                   advanced && !busy ? (
                     <AdvancedPanel
                       report={report}
-                      memory={advancedMemory}
-                      field={field}
-                      purpose={purpose}
-                      inputMethod={inputMethod}
-                      skipCollection={text === example}
+                      outcome={advancedMemory.get(report)}
+                      onEdit={edit}
                     />
                   ) : null
                 }
@@ -382,7 +405,12 @@ export default function Workspace({
           ) : (
             <>
               <div className="entry-stack">
+                {receipt?.retention === 'unavailable' &&
+                  receipt.deletionToken &&
+                  !busy && <ReceiptPanel receipt={receipt} />}
                 <Editor
+                  advanced={advanced}
+                  recovering={recovering}
                   field={field}
                   onField={setField}
                   purpose={purpose}
@@ -398,7 +426,7 @@ export default function Workspace({
                     cancelAnalysis();
                     setOptions(opts);
                   }}
-                  onSubmit={() => submit()}
+                  onSubmit={(accessCode) => submit(options, false, accessCode)}
                   busy={busy}
                   error={error}
                   onExample={() => {
@@ -445,7 +473,9 @@ export default function Workspace({
                 <div className="side-privacy">
                   <Info size={17} />
                   <p>
-                    결과에서 AI 생성으로 분류된 글자의 비율과 분석 범위를 확인하세요. 실제 AI 사용 여부는 작성 과정까지 살펴야 알 수 있습니다.
+                    결과에서 AI 생성으로 분류된 글자의 비율과 분석 범위를
+                    확인하세요. 실제 AI 사용 여부는 작성 과정까지 살펴야 알 수
+                    있습니다.
                   </p>
                 </div>
               </aside>
@@ -461,7 +491,9 @@ export default function Workspace({
           </div>
           <div className={installStyles.actions}>
             <InstallControl />
-            <Link href="/admin/" className="operator-link" prefetch={false}>관리자</Link>
+            <Link href="/admin/" className="operator-link" prefetch={false}>
+              관리자
+            </Link>
             <button onClick={() => setHelp('privacy')}>
               <Fingerprint size={15} /> 원문 처리 안내
             </button>

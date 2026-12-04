@@ -14,6 +14,7 @@ export interface CollectionRequest {
   inputMethod: string;
   purpose: string;
   retainContent: boolean;
+  deletionToken?: string;
   skip?: boolean;
 }
 export interface CollectionReceipt {
@@ -37,10 +38,13 @@ export function parseCollection(value: unknown): CollectionRequest {
       typeof value.field !== 'string' || !fields.includes(value.field) ||
       (value.purpose !== undefined && (typeof value.purpose !== 'string' || !purposes.includes(value.purpose))) ||
       typeof value.inputMethod !== 'string' || !methods.includes(value.inputMethod) ||
-      typeof value.retainContent !== 'boolean' || (value.skip !== undefined && value.skip !== false)) {
+      typeof value.retainContent !== 'boolean' || (value.skip !== undefined && value.skip !== false) ||
+      (value.deletionToken !== undefined && (value.retainContent !== true ||
+        typeof value.deletionToken !== 'string' || !deletionTokenFormat.test(value.deletionToken)))) {
     throw new DocumentError(422, '통계 분류와 보관 동의 설정을 확인해 주세요.');
   }
-  return { requestId: value.requestId, field: value.field, purpose: typeof value.purpose === 'string' ? value.purpose : '미선택', inputMethod: value.inputMethod, retainContent: value.retainContent };
+  return { requestId: value.requestId, field: value.field, purpose: typeof value.purpose === 'string' ? value.purpose : '미선택', inputMethod: value.inputMethod, retainContent: value.retainContent,
+    ...(typeof value.deletionToken === 'string' ? { deletionToken: value.deletionToken } : {}) };
 }
 
 export function databaseConfig() {
@@ -73,11 +77,11 @@ export async function recordCheck(meta: CollectionRequest, report: Report, advan
   if (meta.skip) return { statistics: 'skipped', retention: 'not_requested' };
   const unavailable: CollectionReceipt = { statistics: 'unavailable', retention: meta.retainContent ? 'unavailable' : 'not_requested' };
   if (process.env.WRITE_CHECK_COLLECTION_ENABLED !== 'true') return unavailable;
-  // Advanced counts describe just the sentences the provider actually reviewed. Basic checks have their own event.
+  // A combined check records the completed mode once. GPT counts cover its validated reviews.
   const signals = { repetition: 0, source: 0, length: 0, endings: 0, flow: 0, gpt: 0 };
   if (advanced) signals.gpt = advanced.notes.length;
   else for (const sentence of report.sentences) for (const finding of sentence.findings) signals[finding.kind]++;
-  const deletionToken = meta.retainContent ? randomBytes(32).toString('base64url') : undefined;
+  const deletionToken = meta.retainContent ? (meta.deletionToken ?? randomBytes(32).toString('base64url')) : undefined;
   try {
     const result = await call('write_check_record', {
       p_id: meta.requestId, p_mode: advanced ? 'gpt' : 'basic', p_field: meta.field, p_purpose: meta.purpose, p_genre: report.options.genre,

@@ -372,3 +372,16 @@
 }
 
 .classifications {display:grid;gap:10px;padding:12px 15px}
+
+.transfer {
+  border: 1px solid #d4e0ee;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: .85rem;
+  line-height: 1.6;
+  color: #405871;
+}
+.transfer p { margin: 0 0 7px; }
+.transfer a { color: #254fa8; text-decoration: underline; text-underline-offset: 2px; }
+.code { display: grid; gap: 5px; margin-top: 10px; max-width: 260px; }
+.code input { border: 1px solid #bacbdb; border-radius: 6px; padding: 7px; font: inherit; }

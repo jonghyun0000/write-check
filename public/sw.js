@@ -17,7 +17,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (
     url.origin !== self.location.origin ||
-    !['/', '/advanced', '/advanced/'].includes(url.pathname)
+    !['/', '/advanced', '/advanced/', '/basic', '/basic/'].includes(url.pathname)
   )
     return;
   event.respondWith(

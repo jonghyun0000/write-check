@@ -23,7 +23,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/basic/');
   await expect(editor(page)).toBeVisible();
 });
 

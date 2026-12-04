@@ -323,7 +323,7 @@ export default function AdminWorkspace() {
     <main className={styles.page}>
       <header className={styles.site}>
         <div>
-          <a href="/" aria-label="WRITE CHECK 기본 점검">
+          <a href="/" aria-label="WRITE CHECK 홈">
             <img src="/mark.svg" width={31} height={31} alt="" />
             <strong>
               WRITE <b>CHECK</b>

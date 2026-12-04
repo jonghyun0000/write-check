@@ -6,7 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'WRITE CHECK | 무료 과제 문장 점검',
   description:
-    '한국어 과제를 무료로 점검하세요. 문장별 표현과 출처, 모델이 AI 생성으로 분류한 글자의 비율과 분석 범위를 확인할 수 있습니다. Word·한글·PDF 파일을 지원합니다.',
+    '과제를 붙여 넣거나 Word·한글·PDF 파일을 올려 무료 GPT 고급 분석을 받으세요. 문장별 수정 제안과 AI 사용률 추정치를 확인할 수 있고, GPT 연결이 어려우면 기본 점검으로 자동 전환됩니다.',
   applicationName: 'WRITE CHECK',
   manifest: '/manifest.webmanifest',
   icons: {

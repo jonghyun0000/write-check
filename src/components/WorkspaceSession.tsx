@@ -9,7 +9,7 @@ import type {
   InputMethod,
   CollectionReceipt,
 } from '../lib/collection-ui';
-import type { AdvancedResultMemory } from './AdvancedPanel';
+import type { AdvancedOutcome } from '../lib/run-check';
 
 function useWritingSession() {
   const [field, setField] = useState<Field>('미선택');
@@ -21,7 +21,7 @@ function useWritingSession() {
   const [report, setReport] = useState<Report | null>(null);
   const [previous, setPrevious] = useState<Report | null>(null);
   const [view, setView] = useState<'edit' | 'review'>('edit');
-  const [advancedMemory] = useState<AdvancedResultMemory>(() => new WeakMap());
+  const [advancedMemory] = useState(() => new WeakMap<Report, AdvancedOutcome>());
   return {
     text,
     setText,

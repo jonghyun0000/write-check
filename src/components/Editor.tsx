@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -26,10 +27,15 @@ import {
   type Purpose,
   type Field,
 } from '../lib/collection-ui';
+import Link from 'next/link';
+import { TransferPreview } from './AdvancedPanel';
+import { ADVANCED_LIMITS } from '../server/advanced-scope';
 import { ArchiveChoice } from './CollectionControls';
 import styles from './Editor.module.css';
 
 interface EditorProps {
+  advanced: boolean;
+  recovering: boolean;
   purpose: Purpose;
   onPurpose: (purpose: Purpose) => void;
   field: Field;
@@ -42,7 +48,7 @@ interface EditorProps {
   onTextChange: (value: string) => void;
   options: Options;
   onOptionsChange: (options: Options) => void;
-  onSubmit: () => void;
+  onSubmit: (accessCode: string) => void;
   busy: boolean;
   error: string;
   onExample: () => void;
@@ -58,6 +64,8 @@ const exclusions: { key: Exclusion; label: string }[] = [
 const formatCount = new Intl.NumberFormat('ko-KR');
 
 export default function Editor({
+  advanced,
+  recovering,
   text,
   onTextChange,
   options,
@@ -76,6 +84,26 @@ export default function Editor({
   onReplaceFromClipboard,
 }: EditorProps) {
   const id = useId();
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const [accessCode, setAccessCode] = useState('');
+  const [codeRequired, setCodeRequired] = useState(false);
+  useEffect(() => {
+    if (!advanced) return;
+    const controller = new AbortController();
+    void fetch('/api/advanced/', {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(
+        async (response) =>
+          response.ok && (await response.json()).accessRequired === true,
+      )
+      .then((required) => {
+        if (!controller.signal.aborted) setCodeRequired(required);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [advanced]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [showEmptyError, setShowEmptyError] = useState(false);
   const characters = useMemo(() => countCharacters(text), [text]);
@@ -103,10 +131,21 @@ export default function Editor({
       return;
     }
     setShowEmptyError(false);
-    onSubmit();
+    onSubmit(advanced && codeRequired ? accessCode : '');
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (
+      advanced &&
+      event.key === 'Enter' &&
+      !event.nativeEvent.isComposing &&
+      event.target instanceof HTMLInputElement &&
+      event.target.type === 'password'
+    ) {
+      event.preventDefault();
+      submitButton.current?.focus();
+      return;
+    }
     if (
       event.key !== 'Enter' ||
       !(event.ctrlKey || event.metaKey) ||
@@ -114,8 +153,9 @@ export default function Editor({
     )
       return;
     event.preventDefault();
-    if (!event.repeat && !busy && !overLimit)
-      event.currentTarget.requestSubmit();
+    if (event.repeat || busy || overLimit) return;
+    if (advanced) submitButton.current?.focus();
+    else event.currentTarget.requestSubmit();
   }
 
   function clearInput() {
@@ -319,8 +359,51 @@ export default function Editor({
           </fieldset>
         </details>
 
+        {advanced && (
+          <div className={styles.transfer}>
+            <p id={id + '-transfer'}>
+              GPT 분석에 동의하면 문서 유형과 검사 대상 문장 구간·번호를 미국
+              OpenAI에 보냅니다. 제외 설정을 적용한 뒤 앞에서 최대{' '}
+              {ADVANCED_LIMITS.sentences}문장, 총{' '}
+              {formatCount.format(ADVANCED_LIMITS.totalCharacters)}자까지
+              전송합니다.
+            </p>
+            <TransferPreview text={text} options={options} />
+            <p>
+              OpenAI는 악용 방지를 위해 요청과 응답을 기본 최대 30일 보관할 수
+              있습니다.{' '}
+              <a
+                href="https://developers.openai.com/api/docs/guides/your-data"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                OpenAI 데이터 처리 안내
+              </a>
+            </p>
+            <Link href="/basic/" scroll={false}>
+              OpenAI 전송 없이 기본 점검만 이용하기
+            </Link>
+            {codeRequired && (
+              <label className={styles.code}>
+                접근 코드
+                <input
+                  type="password"
+                  autoComplete="off"
+                  disabled={busy}
+                  value={accessCode}
+                  onChange={(e) => setAccessCode(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+        )}
         {!skipCollection && (
-          <ArchiveChoice checked={retain} onChange={onRetain} disabled={busy} />
+          <ArchiveChoice
+            checked={retain}
+            onChange={onRetain}
+            disabled={busy}
+            advanced={advanced}
+          />
         )}
         <div className={styles.actions}>
           <p className={styles.privacy}>
@@ -332,16 +415,26 @@ export default function Editor({
           </p>
           <button
             type="submit"
+            ref={submitButton}
             className={styles.submit}
+            aria-describedby={advanced ? id + '-transfer' : undefined}
             disabled={busy || overLimit}
-            aria-keyshortcuts="Control+Enter Meta+Enter"
+            aria-keyshortcuts={
+              advanced ? undefined : 'Control+Enter Meta+Enter'
+            }
           >
             {busy ? (
               <LoaderCircle className={styles.loader} size={19} aria-hidden />
             ) : (
               <ScanText size={19} aria-hidden />
             )}
-            {busy ? '점검하는 중' : '문장 점검하기'}
+            {busy
+              ? advanced && !recovering
+                ? 'GPT 분석 중'
+                : '기본 점검 중'
+              : advanced
+                ? '동의하고 GPT 분석하기'
+                : '문장 점검하기'}
           </button>
         </div>
       </div>

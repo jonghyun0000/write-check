@@ -248,6 +248,7 @@ export default function Review({
       </header>
 
       <AiEstimateCard estimate={report.aiEstimate} />
+      {supplement}
 
       <section className={styles.summary} aria-label="검사 요약">
         <div className={styles.summaryTitle}>
@@ -310,7 +311,6 @@ export default function Review({
         </span>
       </div>
 
-      {supplement}
       {requestStatus && <div className="check-status">{requestStatus}</div>}
       <details className={styles.settings}>
         <summary>
