@@ -54,6 +54,14 @@ test('소개에서 키보드로 바로 검사에 진입하고 뒤로 가면 소�
   ).toBeInViewport();
   const editor = page.getByRole('textbox', { name: '본문', exact: true });
   await expect(editor).toBeInViewport();
+  // Verify the settled arrival position after the App Router restores focus.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(
     page.getByRole('button', { name: '파일 선택', exact: true }),
   ).toBeInViewport();
@@ -65,7 +73,9 @@ test('소개에서 키보드로 바로 검사에 진입하고 뒤로 가면 소�
   await page.goBack();
   await expect(page).toHaveURL(new URL('/', page.url()).href);
   await expect(start).toBeInViewport();
-  const explanation = page.locator('details').filter({ hasText: 'AI 사용률이란?' });
+  const explanation = page
+    .locator('details')
+    .filter({ hasText: 'AI 사용률이란?' });
   await explanation.locator('summary').click();
   await expect(explanation.getByText(/실제 AI 사용 여부나 표절/)).toBeVisible();
   expect(submissions).toEqual([]);

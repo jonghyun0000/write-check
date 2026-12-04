@@ -265,6 +265,76 @@ export default function Editor({
           {fileImport}
         </div>
       </div>
+      <div className={styles.submitPanel}>
+        {advanced && (
+          <div className={styles.transfer}>
+            <p id={id + '-transfer'}>
+              동의하면 문서 유형과 검사할 문장 구간·번호를 미국 OpenAI에
+              보냅니다. 최대 {ADVANCED_LIMITS.sentences}문장·
+              {formatCount.format(ADVANCED_LIMITS.totalCharacters)}자이며,
+              요청과 응답은 악용 방지를 위해 기본 최대 30일간 보관될 수
+              있습니다.
+            </p>
+            <TransferPreview text={text} options={options} />
+            <div className={styles.transferLinks}>
+              <a
+                href="https://developers.openai.com/api/docs/guides/your-data"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                OpenAI 데이터 처리 안내
+              </a>
+              <Link href="/basic/" scroll={false}>
+                OpenAI 전송 없이 기본 점검만 이용하기
+              </Link>
+            </div>
+            {codeRequired && (
+              <label className={styles.code}>
+                접근 코드
+                <input
+                  type="password"
+                  autoComplete="off"
+                  disabled={busy}
+                  value={accessCode}
+                  onChange={(e) => setAccessCode(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+        )}
+        <div className={styles.actions}>
+          <p className={styles.privacy}>
+            <LockKeyhole size={15} aria-hidden /> 점검하면 원문과 설정을 Vercel
+            서버로 보냅니다.{' '}
+            {skipCollection
+              ? '예시 과제는 이용 통계에서 제외합니다.'
+              : '선택한 분야·목적, 입력 방식과 점검 신호는 원문 없이 이용 통계에 반영됩니다.'}
+          </p>
+          <button
+            type="submit"
+            ref={submitButton}
+            className={styles.submit}
+            aria-describedby={advanced ? id + '-transfer' : undefined}
+            disabled={busy || overLimit}
+            aria-keyshortcuts={
+              advanced ? undefined : 'Control+Enter Meta+Enter'
+            }
+          >
+            {busy ? (
+              <LoaderCircle className={styles.loader} size={19} aria-hidden />
+            ) : (
+              <ScanText size={19} aria-hidden />
+            )}
+            {busy
+              ? advanced && !recovering
+                ? 'GPT 분석 중'
+                : '기본 점검 중'
+              : advanced
+                ? '동의하고 GPT 분석하기'
+                : '문장 점검하기'}
+          </button>
+        </div>
+      </div>
       <aside className={styles.settings} aria-label="검사 설정">
         <h2 className={styles.sideTitle}>
           <SlidersHorizontal size={19} aria-hidden /> 검사 설정
@@ -383,78 +453,6 @@ export default function Editor({
           <BookOpenText size={16} aria-hidden /> 점검 기준 자세히 보기
         </button>
       </aside>
-      <div className={styles.submitPanel}>
-        {advanced && (
-          <div className={styles.transfer}>
-            <p id={id + '-transfer'}>
-              GPT 분석에 동의하면 문서 유형과 검사 대상 문장 구간·번호를 미국
-              OpenAI에 보냅니다. 제외 설정을 적용한 뒤 앞에서 최대{' '}
-              {ADVANCED_LIMITS.sentences}문장, 총{' '}
-              {formatCount.format(ADVANCED_LIMITS.totalCharacters)}자까지
-              전송합니다.
-            </p>
-            <TransferPreview text={text} options={options} />
-            <p>
-              OpenAI는 악용 방지를 위해 요청과 응답을 기본 최대 30일 보관할 수
-              있습니다.{' '}
-              <a
-                href="https://developers.openai.com/api/docs/guides/your-data"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                OpenAI 데이터 처리 안내
-              </a>
-            </p>
-            <Link href="/basic/" scroll={false}>
-              OpenAI 전송 없이 기본 점검만 이용하기
-            </Link>
-            {codeRequired && (
-              <label className={styles.code}>
-                접근 코드
-                <input
-                  type="password"
-                  autoComplete="off"
-                  disabled={busy}
-                  value={accessCode}
-                  onChange={(e) => setAccessCode(e.target.value)}
-                />
-              </label>
-            )}
-          </div>
-        )}
-        <div className={styles.actions}>
-          <p className={styles.privacy}>
-            <LockKeyhole size={15} aria-hidden /> 점검하면 원문과 설정을 Vercel
-            서버로 보냅니다.{' '}
-            {skipCollection
-              ? '예시 과제는 이용 통계에서 제외합니다.'
-              : '선택한 분야·목적, 입력 방식과 점검 신호는 원문 없이 이용 통계에 반영됩니다.'}
-          </p>
-          <button
-            type="submit"
-            ref={submitButton}
-            className={styles.submit}
-            aria-describedby={advanced ? id + '-transfer' : undefined}
-            disabled={busy || overLimit}
-            aria-keyshortcuts={
-              advanced ? undefined : 'Control+Enter Meta+Enter'
-            }
-          >
-            {busy ? (
-              <LoaderCircle className={styles.loader} size={19} aria-hidden />
-            ) : (
-              <ScanText size={19} aria-hidden />
-            )}
-            {busy
-              ? advanced && !recovering
-                ? 'GPT 분석 중'
-                : '기본 점검 중'
-              : advanced
-                ? '동의하고 GPT 분석하기'
-                : '문장 점검하기'}
-          </button>
-        </div>
-      </div>
     </form>
   );
 }

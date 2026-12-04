@@ -178,7 +178,7 @@ export default function FileImport({
           <FileUp size={21} aria-hidden="true" />
           <div>
             <strong>Word · 한글 · PDF</strong>
-            <p id={id + '-formats'}>파일을 여기에 놓으세요 · 최대 4 MB</p>
+            <p id={id + '-formats'}>끌어놓기 · 최대 4 MB</p>
           </div>
         </div>
         <button

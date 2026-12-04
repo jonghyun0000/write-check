@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import Link from 'next/link';
-import { ArrowRight, CircleHelp, FileText, Plus } from 'lucide-react';
+import SplashStart from '../components/SplashStart';
+import { CircleHelp, FileText, Plus } from 'lucide-react';
 import styles from './splash.module.css';
 
 export const metadata: Metadata = {
@@ -53,12 +53,7 @@ export default function Home() {
               <br />
               다듬으면 좋을 문장을 찾아보세요.
             </p>
-            <Link href="/advanced/" prefetch={false} className={styles.start}>
-              과제 검사 시작{' '}
-              <span aria-hidden="true">
-                <ArrowRight size={22} strokeWidth={2} />
-              </span>
-            </Link>
+            <SplashStart className={styles.start} />
           </div>
           <div className={styles.visual} aria-hidden="true">
             <picture>
