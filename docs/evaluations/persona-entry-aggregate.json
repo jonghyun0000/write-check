@@ -1,0 +1,48 @@
+{
+  "groups": {
+    "all": {
+      "rows": 1000000,
+      "passed": 1000000,
+      "failed": 0
+    },
+    "age19to24": {
+      "rows": 70035,
+      "passed": 70035,
+      "failed": 0
+    },
+    "explicitlyEnrolled": {
+      "rows": 0,
+      "passed": 0,
+      "failed": 0
+    }
+  },
+  "failures": {},
+  "checkedSentences": 1000288,
+  "previewExcerpts": 1000288,
+  "modelInput": {
+    "rowsWithSegments": 995080,
+    "rowsWithoutSegments": 4920,
+    "segments": 995080,
+    "modelCalls": 0
+  },
+  "passedInputLength": [
+    43,
+    174
+  ],
+  "dataset": {
+    "source": "https://catalog.ngc.nvidia.com/orgs/nvidia/nemotron-personas/resources/nemotron-personas-dataset-ko_kr/0.0.1",
+    "version": "0.0.1",
+    "sha256": "8128b83c300c0f9f128580f6a5f0aafadf9b87c4fb9a6fff7ad8c141be320332",
+    "bytes": 2854775231,
+    "rows": 1000000,
+    "distinctIds": 1000000,
+    "columns": 51,
+    "regions": 17,
+    "districts": 252,
+    "distinctInputTexts": 1000000,
+    "ageRange": [
+      19,
+      99
+    ]
+  }
+}

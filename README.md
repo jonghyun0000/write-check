@@ -41,6 +41,8 @@ Supabase 마이그레이션은 `supabase/migrations/`에 있습니다. 비공개
 
 ## 개발과 검증
 
+소개 화면에서 검사 화면으로 넘어가는 효과를 브라우저에서 검증하고, 한국어 합성 본문 100만 건으로 입력·분석 경로를 점검했습니다. [측정 결과와 재현 방법](docs/evaluations/persona-entry.ko.md)
+
 Node.js 24 및 npm을 사용합니다. 프로덕션 빌드는 고정된 모델 릴리스의 체크섬을 검증해 서버 추론에 필요한 파일을 준비합니다. Vercel이 Next.js 앱과 서버 API를 함께 배포합니다.
 
 ```sh

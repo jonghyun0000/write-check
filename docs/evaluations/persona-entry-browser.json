@@ -1,0 +1,30 @@
+{
+  "profiles": 34,
+  "regions": 17,
+  "age19to24": 17,
+  "inference": {
+    "ready": 34,
+    "insufficient": 0
+  },
+  "runs": {
+    "desktopKeyboard/no-preference": 17,
+    "desktopKeyboard/reduce": 17,
+    "mobileTap/no-preference": 17,
+    "mobileTap/reduce": 17
+  },
+  "blockedSubmissions": 0,
+  "externalRequests": 0,
+  "visibleDrawings": 34,
+  "activationToEditorMs": {
+    "no-preference": {
+      "n": 34,
+      "p50": 57,
+      "p95": 132
+    },
+    "reduce": {
+      "n": 34,
+      "p50": 62,
+      "p95": 68
+    }
+  }
+}
