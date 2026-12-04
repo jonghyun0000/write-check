@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './browser';
 import { resolve } from 'node:path';
 
 const fixture = (name: string) => resolve('tests/fixtures/documents', name);

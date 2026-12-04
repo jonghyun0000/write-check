@@ -884,3 +884,5 @@ a {
     display: none;
   }
 }
+
+.footer-inner .operator-link {font-size:.82rem;color:#50647b;text-decoration:underline;text-underline-offset:3px;padding:8px 0}

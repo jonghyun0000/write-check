@@ -16,6 +16,13 @@ import {
 } from 'lucide-react';
 import type { Report } from '../lib/types';
 import { advancedScope, ADVANCED_LIMITS } from '../server/advanced-scope';
+import type {
+  Field,
+  Purpose,
+  InputMethod,
+  CollectionReceipt,
+} from '../lib/collection-ui';
+import { ArchiveChoice, ReceiptPanel } from './CollectionControls';
 import styles from './AdvancedPanel.module.css';
 
 type Availability = { available: boolean; accessRequired: boolean };
@@ -30,9 +37,17 @@ type Explanation = {
   reviewedIds: string[];
   eligible: number;
   model: string;
+  collection?: CollectionReceipt;
 };
 export type AdvancedResultMemory = WeakMap<Report, Explanation>;
-type PanelProps = { report: Report; memory?: AdvancedResultMemory };
+type PanelProps = {
+  report: Report;
+  memory?: AdvancedResultMemory;
+  field?: Field;
+  purpose?: Purpose;
+  inputMethod?: InputMethod;
+  skipCollection?: boolean;
+};
 
 function validResult(
   value: unknown,
@@ -65,7 +80,14 @@ function validResult(
   );
 }
 
-function AdvancedSession({ report, memory }: PanelProps) {
+function AdvancedSession({
+  report,
+  memory,
+  field = '미선택',
+  purpose = '미선택',
+  inputMethod = 'paste',
+  skipCollection = false,
+}: PanelProps) {
   const id = useId();
   const scope = useMemo(() => advancedScope(report), [report]);
   const sentenceNumbers = useMemo(
@@ -76,6 +98,8 @@ function AdvancedSession({ report, memory }: PanelProps) {
   const [configError, setConfigError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [consent, setConsent] = useState(false);
+  const [retain, setRetain] = useState(false);
+  const requestId = useRef<{ retain: boolean; id: string } | null>(null);
   const [accessCode, setAccessCode] = useState('');
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<Explanation | null>(
@@ -140,6 +164,8 @@ function AdvancedSession({ report, memory }: PanelProps) {
     active.current = controller;
     setPending(true);
     setError('');
+    if (requestId.current?.retain !== retain)
+      requestId.current = { retain, id: crypto.randomUUID() };
     try {
       const response = await fetch('/api/advanced/', {
         method: 'POST',
@@ -148,6 +174,15 @@ function AdvancedSession({ report, memory }: PanelProps) {
           text: report.text,
           options: report.options,
           consent: true,
+          collection: skipCollection
+            ? { skip: true }
+            : {
+                requestId: requestId.current.id,
+                field,
+                purpose,
+                inputMethod,
+                retainContent: retain,
+              },
           accessCode: config.accessRequired ? accessCode : '',
         }),
         signal: controller.signal,
@@ -278,6 +313,7 @@ function AdvancedSession({ report, memory }: PanelProps) {
                 검사 대상 {result.eligible}문장 중{' '}
                 {new Set(result.reviewedIds).size}문장 검토 · {result.model}
               </p>
+              <ReceiptPanel receipt={result.collection} />
               {result.notes.length ? (
                 result.notes.map((note, i) => (
                   <article key={note.sentenceId + '-' + i}>
@@ -306,7 +342,7 @@ function AdvancedSession({ report, memory }: PanelProps) {
                   유형을 미국 OpenAI에 전송해 설명을 받습니다.
                 </p>
                 <p>
-                  WRITE CHECK는 원문과 설명을 저장하거나 로그에 남기지 않습니다.
+                  원문과 설명의 30일 보관은 아래에서 별도로 선택할 수 있습니다.
                   OpenAI는 악용 모니터링을 위해 요청과 응답을 기본 최대 30일
                   보관할 수 있으며 법령이나 안전상 예외가 있습니다.{' '}
                   <a
@@ -332,6 +368,14 @@ function AdvancedSession({ report, memory }: PanelProps) {
                   동의합니다.
                 </span>
               </label>
+              {!skipCollection && (
+                <ArchiveChoice
+                  checked={retain}
+                  onChange={setRetain}
+                  disabled={pending}
+                  advanced
+                />
+              )}
               {config.accessRequired && (
                 <label className={styles.code}>
                   접근 코드
@@ -353,7 +397,10 @@ function AdvancedSession({ report, memory }: PanelProps) {
                 </p>
               )}
               <div className={styles.action}>
-                <small>학생 무료 · 전체 이용자 합산 하루 {ADVANCED_LIMITS.dailyCalls}회 · 한국 시간 자정 갱신</small>
+                <small>
+                  학생 무료 · 전체 이용자 합산 하루 {ADVANCED_LIMITS.dailyCalls}
+                  회 · 한국 시간 자정 갱신
+                </small>
                 <button
                   type="submit"
                   className={styles.primary}
@@ -377,13 +424,11 @@ function AdvancedSession({ report, memory }: PanelProps) {
   );
 }
 
-export default function AdvancedPanel({ report, memory }: PanelProps) {
+export default function AdvancedPanel({ report, ...props }: PanelProps) {
   const [session, setSession] = useState({ report, revision: 0 });
   if (session.report !== report) {
     setSession({ report, revision: session.revision + 1 });
     return null;
   }
-  return (
-    <AdvancedSession key={session.revision} report={report} memory={memory} />
-  );
+  return <AdvancedSession key={session.revision} report={report} {...props} />;
 }

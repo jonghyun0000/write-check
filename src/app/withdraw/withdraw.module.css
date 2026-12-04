@@ -1,0 +1,35 @@
+.main {
+  max-width: 480px;
+  margin: 10vh auto;
+  padding: 24px;
+  color: #193454;
+  line-height: 1.65;
+}
+.main a {
+  color: #2355aa;
+}
+.main h1 {
+  font-size: 1.65rem;
+}
+.main p {
+  color: #50667e;
+}
+.main form {
+  display: grid;
+  gap: 10px;
+}
+.main input {
+  min-width: 0;
+  font: inherit;
+  border: 1px solid #b1c2d5;
+  border-radius: 8px;
+  padding: 10px;
+}
+.main button {
+  background: #244d98;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px;
+  color: #fff;
+  font-weight: 650;
+}

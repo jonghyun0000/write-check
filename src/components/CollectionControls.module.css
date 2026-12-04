@@ -1,0 +1,76 @@
+.choice {
+  padding: 12px 15px;
+  background: #f7f9fc;
+  border: 1px solid #dce5ef;
+  border-radius: 11px;
+  color: #243d58;
+}
+.choice label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.87rem;
+  line-height: 1.6;
+}
+.choice input {
+  align-self: flex-start;
+  flex: none;
+  margin: 5px 0 0;
+  accent-color: #2157ce;
+}
+.choice small {
+  font-weight: 500;
+  color: #54677b;
+}
+.choice p,
+.receipt p {
+  margin: 5px 0 0;
+  color: #4a6178;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.receipt {
+  background: #f0f7ff;
+  border: 1px solid #ccdff6;
+  border-radius: 12px;
+  padding: 15px 18px;
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: #183c66;
+}
+.receipt div {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.receipt input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #b9cade;
+  padding: 7px;
+  border-radius: 5px;
+  background: white;
+}
+.receipt button {
+  border: 1px solid #b9cade;
+  background: white;
+  border-radius: 5px;
+  padding: 7px 10px;
+  color: #173c6a;
+}
+.receipt a {
+  display: inline-block;
+  margin-top: 5px;
+  color: #1645a4;
+}
+@media print {
+  .receipt,
+  .choice {
+    display: none;
+  }
+}

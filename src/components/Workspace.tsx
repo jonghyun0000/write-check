@@ -15,10 +15,13 @@ import {
 } from 'lucide-react';
 import { countCharacters, defaultOptions, MAX_CHARS } from '../lib/analysis';
 import type { Options, Report } from '../lib/types';
+import { ReceiptPanel } from './CollectionControls';
 import Editor from './Editor';
 import Review from './Review';
 import HelpDialog, { type HelpMode } from './HelpDialog';
 import PaperIllustration from './PaperIllustration';
+import InstallControl from './InstallControl';
+import installStyles from './InstallControl.module.css';
 import FileImport from './FileImport';
 import AdvancedPanel from './AdvancedPanel';
 import { useWorkspaceSession } from './WorkspaceSession';
@@ -67,7 +70,17 @@ export default function Workspace({
     view,
     setView,
     advancedMemory,
+    purpose,
+    setPurpose,
+    field,
+    setField,
+    inputMethod,
+    setInputMethod,
+    receipt,
+    setReceipt,
   } = useWorkspaceSession();
+  const [retain, setRetain] = useState(false);
+  const attemptId = useRef<{ payload: string; id: string } | null>(null);
   const [help, setHelp] = useState<HelpMode | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -99,6 +112,12 @@ export default function Workspace({
   function clear(exampleText = '') {
     cancelAnalysis();
     setText(exampleText);
+    setField('미선택');
+    setPurpose('미선택');
+    setInputMethod('paste');
+    setReceipt(null);
+    setRetain(false);
+    attemptId.current = null;
     setReport(null);
     setPrevious(null);
     setError('');
@@ -109,6 +128,7 @@ export default function Workspace({
   }
   function edit() {
     cancelAnalysis();
+    setRetain(false);
     setView('edit');
     setError('');
     focusWorkspace();
@@ -116,6 +136,11 @@ export default function Workspace({
   function updateText(value: string) {
     cancelAnalysis();
     setText(value);
+    setRetain(false);
+    if (!value) {
+      setInputMethod('paste');
+      setReceipt(null);
+    }
     setError('');
     if (options.includeParagraphs.length)
       setOptions((o) => ({ ...o, includeParagraphs: [] }));
@@ -140,11 +165,32 @@ export default function Workspace({
     setError('');
     if (adjust) setPendingOptions(nextOptions);
     const timer = window.setTimeout(() => controller.abort(), 35_000);
+    const payload = JSON.stringify([
+      text,
+      nextOptions,
+      field,
+      purpose,
+      inputMethod,
+      retain,
+      adjust,
+    ]);
+    if (attemptId.current?.payload !== payload)
+      attemptId.current = { payload, id: crypto.randomUUID() };
+    const collection =
+      adjust || text === example
+        ? { skip: true }
+        : {
+            requestId: attemptId.current.id,
+            field,
+            purpose,
+            inputMethod,
+            retainContent: retain,
+          };
     try {
       const response = await fetch('/api/check/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, options: nextOptions }),
+        body: JSON.stringify({ text, options: nextOptions, collection }),
         signal: controller.signal,
         cache: 'no-store',
       });
@@ -176,6 +222,11 @@ export default function Workspace({
           JSON.stringify(report.options) !== JSON.stringify(next.options))
       )
         setPrevious(report);
+      if (!adjust) {
+        setReceipt(data.collection ?? null);
+        setRetain(false);
+      }
+      attemptId.current = null;
       setReport(next);
       setOptions(next.options);
       setView('review');
@@ -289,13 +340,21 @@ export default function Workspace({
         >
           {reviewing ? (
             <>
+              <ReceiptPanel receipt={receipt} />
               <Review
                 report={report}
                 previous={previous}
                 optionsDraft={pendingOptions ?? options}
                 supplement={
                   advanced && !busy ? (
-                    <AdvancedPanel report={report} memory={advancedMemory} />
+                    <AdvancedPanel
+                      report={report}
+                      memory={advancedMemory}
+                      field={field}
+                      purpose={purpose}
+                      inputMethod={inputMethod}
+                      skipCollection={text === example}
+                    />
                   ) : null
                 }
                 requestStatus={
@@ -324,6 +383,14 @@ export default function Workspace({
             <>
               <div className="entry-stack">
                 <Editor
+                  field={field}
+                  onField={setField}
+                  purpose={purpose}
+                  onPurpose={setPurpose}
+                  retain={retain}
+                  onRetain={setRetain}
+                  skipCollection={text === example}
+                  onReplaceFromClipboard={() => setInputMethod('paste')}
                   text={text}
                   onTextChange={updateText}
                   options={options}
@@ -342,8 +409,10 @@ export default function Workspace({
                 <FileImport
                   hasDraft={!!text.trim()}
                   disabled={busy}
-                  onImport={(value) => {
+                  onImport={(value, method) => {
                     updateText(value);
+                    setInputMethod(method);
+                    setReceipt(null);
                     setReport(null);
                     setPrevious(null);
                   }}
@@ -391,9 +460,13 @@ export default function Workspace({
             <CheckCheck size={19} />
             <strong>WRITE CHECK</strong>
           </div>
-          <button onClick={() => setHelp('privacy')}>
-            <Fingerprint size={15} /> 원문 처리 안내
-          </button>
+          <div className={installStyles.actions}>
+            <InstallControl />
+            <Link href="/admin/" className="operator-link" prefetch={false}>관리자</Link>
+            <button onClick={() => setHelp('privacy')}>
+              <Fingerprint size={15} /> 원문 처리 안내
+            </button>
+          </div>
         </div>
       </footer>
       {help && (

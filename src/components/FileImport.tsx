@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { FileUp, LoaderCircle, Upload, X } from 'lucide-react';
 import styles from './FileImport.module.css';
 
+import type { FileMethod } from '../lib/collection-ui';
+
 interface FileImportProps {
-  onImport: (text: string) => void;
+  onImport: (text: string, method: FileMethod) => void;
   disabled: boolean;
   hasDraft: boolean;
 }
@@ -217,7 +219,7 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
                 className={styles.primary}
                 disabled={disabled}
                 onClick={() => {
-                  onImport(preview.text);
+                  onImport(preview.text, file.name.split('.').pop()!.toLowerCase() as FileMethod);
                   reset();
                   setApplied(true);
                   chooseButton.current?.focus();

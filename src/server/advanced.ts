@@ -1,3 +1,6 @@
+import { parseCollection, recordCheck } from './collection.ts';
+import { DocumentError } from './parsers/limits.ts';
+import { parseOptions } from './request-input.ts';
 import { quotaConfigured, reserveAdvancedCall } from './advanced-quota.ts';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { analyze, countCharacters, MAX_CHARS } from '../lib/analysis.ts';
@@ -171,7 +174,8 @@ export async function postAdvanced(request: Request, config = credentials(), fet
       throw new ServiceError(400, 'invalid_input', '본문과 검사 조건을 확인해 주세요.');
     }
     if (countCharacters(data.text) > MAX_CHARS) throw new ServiceError(413, 'too_long', '한 번에 20,000자까지 분석할 수 있습니다.');
-    const report = analyze(data.text, data.options);
+    const context = parseCollection(data.collection);
+    const report = analyze(data.text, parseOptions(data.options));
     const excerpts = advancedScope(report);
     if (!excerpts.length) throw new ServiceError(422, 'no_excerpt', '고급 분석에 전송할 본문이 없습니다.');
     let hasQuota: boolean;
@@ -198,9 +202,11 @@ export async function postAdvanced(request: Request, config = credentials(), fet
     }
     let output: unknown;
     try { output = JSON.parse(raw); } catch { throw badOutput(); }
-    return reply(checkedResult(output, excerpts, report.counts.eligible));
+    const result = checkedResult(output, excerpts, report.counts.eligible);
+    const collection = await recordCheck(context, report, result);
+    return reply({ ...result, collection });
   } catch (error) {
-    const failure = error instanceof ServiceError ? error : new ServiceError(500, 'analysis_error', '고급 분석을 완료하지 못했습니다.');
+    const failure = error instanceof ServiceError ? error : error instanceof DocumentError ? new ServiceError(error.status, 'invalid_input', error.message) : new ServiceError(500, 'analysis_error', '고급 분석을 완료하지 못했습니다.');
     return reply({ error: failure.message, code: failure.code }, failure.status);
   }
 }

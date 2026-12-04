@@ -90,6 +90,7 @@ test('one provider request matches the consent preview verbatim and rejects fabr
   const result = await postAdvanced(request({ ...body(text), accessCode: 'pass phrase' }), { ...publicConfig, accessCode: 'pass phrase' }, provider, async () => { reservations++; return true; });
   assert.equal(result.status, 200);
   assert.deepEqual(await result.json(), {
+    collection: { statistics: 'unavailable', retention: 'not_requested' },
     model: 'gpt-5.4-mini-2026-03-17', eligible: 3, reviewedIds: ['s2','s3'],
     notes: [{ sentenceId: 's2', evidence: '연구를', reason: '연구 범위가 넓습니다.', suggestion: '연구 제목을 밝혀 보세요.' }],
   });

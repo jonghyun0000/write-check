@@ -20,9 +20,24 @@ import {
 } from 'lucide-react';
 import { countCharacters, countSentences, MAX_CHARS } from '../lib/analysis';
 import type { Exclusion, Genre, Options } from '../lib/types';
+import {
+  fields,
+  purposes,
+  type Purpose,
+  type Field,
+} from '../lib/collection-ui';
+import { ArchiveChoice } from './CollectionControls';
 import styles from './Editor.module.css';
 
 interface EditorProps {
+  purpose: Purpose;
+  onPurpose: (purpose: Purpose) => void;
+  field: Field;
+  onField: (field: Field) => void;
+  retain: boolean;
+  onRetain: (retain: boolean) => void;
+  skipCollection: boolean;
+  onReplaceFromClipboard: () => void;
   text: string;
   onTextChange: (value: string) => void;
   options: Options;
@@ -51,6 +66,14 @@ export default function Editor({
   busy,
   error,
   onExample,
+  field,
+  onField,
+  purpose,
+  onPurpose,
+  retain,
+  onRetain,
+  skipCollection,
+  onReplaceFromClipboard,
 }: EditorProps) {
   const id = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -154,6 +177,52 @@ export default function Editor({
           </div>
         </div>
 
+        <details className={styles.details}>
+          <summary>
+            <span className={styles.summaryTitle}>
+              과제 분야와 검사 목적 (선택)
+            </span>
+            <ChevronDown size={15} aria-hidden />
+          </summary>
+          <div className={styles.classifications}>
+            <div className={styles.genreRow}>
+              <label htmlFor={id + '-field'} className={styles.fieldLabel}>
+                과제 분야 <small>(선택)</small>
+              </label>
+              <div className={styles.selectWrap}>
+                <select
+                  id={id + '-field'}
+                  value={field}
+                  disabled={busy}
+                  onChange={(e) => onField(e.target.value as Field)}
+                >
+                  {fields.map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </select>
+                <ChevronDown size={15} aria-hidden />
+              </div>
+            </div>
+            <div className={styles.genreRow}>
+              <label htmlFor={id + '-purpose'} className={styles.fieldLabel}>
+                검사 목적
+              </label>
+              <div className={styles.selectWrap}>
+                <select
+                  id={id + '-purpose'}
+                  value={purpose}
+                  disabled={busy}
+                  onChange={(e) => onPurpose(e.target.value as Purpose)}
+                >
+                  {purposes.map((p) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+                <ChevronDown size={15} aria-hidden />
+              </div>
+            </div>
+          </div>
+        </details>
         <div className={styles.textGroup}>
           <div className={styles.inputHeading}>
             <label htmlFor={`${id}-text`} className={styles.fieldLabel}>
@@ -181,6 +250,14 @@ export default function Editor({
               spellCheck={false}
               autoCorrect="off"
               autoComplete="off"
+              onPaste={(event) => {
+                const area = event.currentTarget;
+                if (
+                  area.selectionStart === 0 &&
+                  area.selectionEnd === area.value.length
+                )
+                  onReplaceFromClipboard();
+              }}
               onChange={(event) => {
                 setShowEmptyError(false);
                 onTextChange(event.target.value);
@@ -242,10 +319,16 @@ export default function Editor({
           </fieldset>
         </details>
 
+        {!skipCollection && (
+          <ArchiveChoice checked={retain} onChange={onRetain} disabled={busy} />
+        )}
         <div className={styles.actions}>
           <p className={styles.privacy}>
             <LockKeyhole size={15} aria-hidden /> 점검하면 원문과 설정을 Vercel
-            서버로 보냅니다.
+            서버로 보냅니다.{' '}
+            {skipCollection
+              ? '예시 과제는 이용 통계에서 제외합니다.'
+              : '선택한 분야·목적, 입력 방식과 점검 신호는 원문 없이 이용 통계에 반영됩니다.'}
           </p>
           <button
             type="submit"

@@ -3,9 +3,19 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { defaultOptions } from '../lib/analysis';
 import type { Options, Report } from '../lib/types';
+import type {
+  Field,
+  Purpose,
+  InputMethod,
+  CollectionReceipt,
+} from '../lib/collection-ui';
 import type { AdvancedResultMemory } from './AdvancedPanel';
 
 function useWritingSession() {
+  const [field, setField] = useState<Field>('미선택');
+  const [purpose, setPurpose] = useState<Purpose>('미선택');
+  const [inputMethod, setInputMethod] = useState<InputMethod>('paste');
+  const [receipt, setReceipt] = useState<CollectionReceipt | null>(null);
   const [text, setText] = useState('');
   const [options, setOptions] = useState<Options>(defaultOptions);
   const [report, setReport] = useState<Report | null>(null);
@@ -24,6 +34,14 @@ function useWritingSession() {
     view,
     setView,
     advancedMemory,
+    purpose,
+    setPurpose,
+    field,
+    setField,
+    inputMethod,
+    setInputMethod,
+    receipt,
+    setReceipt,
   };
 }
 

@@ -1,3 +1,4 @@
+import { parseCollection, recordCheck } from '../../../server/collection.ts';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { analyze, countCharacters, MAX_CHARS } from '../../../lib/analysis.ts';
@@ -33,7 +34,10 @@ export async function POST(request: Request) {
     if (!isRecord(data) || typeof data.text !== 'string' || !data.text.trim()) throw new DocumentError(422, '검사할 글을 입력해 주세요.');
     if (countCharacters(data.text) > MAX_CHARS) throw new DocumentError(413, '20,000자 이하로 입력해 주세요.');
     const options = parseOptions(data.options);
-    const json = JSON.stringify({ report: analyze(data.text, options) });
+    const context = parseCollection(data.collection);
+    const report = analyze(data.text, options);
+    const collection = await recordCheck(context, report);
+    const json = JSON.stringify({ report, collection });
     const headers = new Headers({ ...PRIVATE_HEADERS, 'Content-Type': 'application/json; charset=utf-8', Vary: 'Accept-Encoding' });
     if (json.length >= 96_000 && acceptsGzip(request.headers.get('accept-encoding'))) {
       headers.set('Content-Encoding', 'gzip');
