@@ -82,8 +82,8 @@ export default function AiEstimateCard({
           <p className={styles.calculation}>{pending.detail}</p>
         )}
         <p className={styles.limit}>
-          대학생 과제에서의 정확도는 검증되지 않았습니다. 사람 글도 표시될 수
-          있고 0%여도 AI가 쓴 구간을 놓쳤을 수 있습니다. 실제 AI 사용 여부나
+          대학생 과제에서의 정확도는 검증되지 않았습니다. 사람 글을 AI 글로
+          오인하거나 AI가 쓴 구간을 놓칠 수 있습니다. 실제 AI 사용 여부나
           기여도, 표절 여부를 판단할 수 없습니다.
         </p>
         {estimate && (
