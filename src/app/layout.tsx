@@ -6,7 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'WRITE CHECK | 무료 과제 문장 점검',
   description:
-    '과제를 붙여 넣거나 Word·한글·PDF 파일에서 본문을 가져오세요. 회원가입 없이 문장별 근거를 확인하고, 원하면 GPT 심화 설명을 받을 수 있습니다.',
+    '한국어 과제를 무료로 점검하세요. 문장별 표현과 출처, 모델이 AI 생성으로 분류한 글자의 비율과 분석 범위를 확인할 수 있습니다. Word·한글·PDF 파일을 지원합니다.',
   applicationName: 'WRITE CHECK',
   manifest: '/manifest.webmanifest',
   icons: {
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'WRITE CHECK | 무료 과제 문장 점검',
-    description: '제출 전, 내 글을 문장별로 확인하세요.',
+    description: '제출 전, 한국어 과제의 문장별 표현과 AI 생성 특징 추정 결과를 확인하세요.',
     locale: 'ko_KR',
     type: 'website',
   },

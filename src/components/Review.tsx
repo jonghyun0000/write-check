@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import type { Report, Options } from '../lib/types';
+import AiEstimateCard from './AiEstimateCard';
 import styles from './Review.module.css';
 
 type Sentence = Report['sentences'][number];
@@ -246,6 +247,8 @@ export default function Review({
         </div>
       </header>
 
+      <AiEstimateCard estimate={report.aiEstimate} />
+
       <section className={styles.summary} aria-label="검사 요약">
         <div className={styles.summaryTitle}>
           <strong>
@@ -266,7 +269,7 @@ export default function Review({
               {number(counts.eligible)}
               <small> / {number(counts.total)}</small>
             </strong>
-            <em>전체의 {coverage(report)}%</em>
+            <em>전체 문장 중 점검 대상 {coverage(report)}%</em>
           </div>
           <div>
             <span>
@@ -303,8 +306,7 @@ export default function Review({
       <div className={styles.limit}>
         <CircleHelp size={17} aria-hidden="true" />
         <span>
-          이 결과는 글의 표현을 점검하는 참고 자료입니다. AI 사용 여부나 실제
-          작성 비율은 판정할 수 없습니다.
+          ‘검토할 문장’을 선택하면 반복 표현과 출처 표시 등 다시 읽어 볼 대목을 확인할 수 있습니다.
         </span>
       </div>
 

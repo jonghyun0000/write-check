@@ -1,0 +1,113 @@
+.card {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.7fr) minmax(0, 1.5fr);
+  gap: clamp(1rem, 3vw, 2.25rem);
+  align-items: center;
+  margin: 0 0 1rem;
+  padding: clamp(1.1rem, 2.4vw, 1.7rem);
+  color: #142e4b;
+  border: 1px solid #cad9ed;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #ebf2ff, #f6f9ff 52%, #fff);
+  overflow-wrap: anywhere;
+}
+.title {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: #20489e;
+}
+.card .title h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+}
+.percent {
+  display: block;
+  margin: 0.35rem 0 0.1rem;
+  color: #183c8e;
+  font-size: clamp(2.55rem, 5.5vw, 3.8rem);
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+}
+.percent small {
+  margin-left: 0.1em;
+  font-size: 0.48em;
+}
+.status {
+  display: block;
+  margin: 0.65rem 0 0;
+  font-size: 1.48rem;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+.card p {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.55;
+}
+.card .metricLabel {
+  color: #3b526d;
+  font-weight: 600;
+}
+.detail {
+  display: grid;
+  gap: 0.3rem;
+  color: #455973;
+  border-left: 1px solid #c5d5e9;
+  padding-left: clamp(1rem, 3vw, 2rem);
+}
+.card .calculation {
+  font-size: 0.99rem;
+  color: #132c47;
+}
+.card .limit {
+  margin-top: 0.3rem;
+  color: #263f5e;
+}
+.card .version {
+  font-size: 0.76rem;
+  color: #53667a;
+}
+@media (max-width: 650px) {
+  .card {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+  .detail {
+    border-left: 0;
+    border-top: 1px solid #c5d5e9;
+    padding: 0.7rem 0 0;
+  }
+}
+@media print {
+  .card {
+    display: block;
+    border: 1pt solid #777;
+    border-radius: 0;
+    padding: 8pt 11pt;
+    margin-bottom: 10pt;
+    background: white;
+    break-inside: avoid;
+  }
+  .card :is(.title, .percent, .detail, .metricLabel, .limit, .version) {
+    color: #111;
+  }
+  .title svg {
+    display: none;
+  }
+  .percent {
+    font-size: 24pt;
+  }
+  .detail {
+    display: block;
+    padding: 4pt 0 0;
+    border: 0;
+  }
+  .card p {
+    font-size: 9pt;
+  }
+}

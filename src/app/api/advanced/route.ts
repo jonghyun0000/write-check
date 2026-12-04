@@ -2,7 +2,7 @@ import { getAdvanced, postAdvanced } from '../../../server/advanced.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 45;
+export const maxDuration = 75;
 
 export function GET() {
   return getAdvanced();

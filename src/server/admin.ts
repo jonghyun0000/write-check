@@ -15,6 +15,7 @@ import {
   readRequestBytes,
 } from './request-input.ts';
 import { DocumentError } from './parsers/limits.ts';
+import type { Report } from '../lib/types.ts';
 
 const derive = promisify(scrypt);
 const COOKIE = 'wc_admin_session';
@@ -63,6 +64,7 @@ export interface AdminStats {
   recent: Recent[];
 }
 export interface AdminDetail {
+  aiEstimate?: Report['aiEstimate'];
   id: string;
   text: string;
   expires_at: string;
@@ -341,7 +343,7 @@ export async function adminLogout(request: Request, deps = services) {
   }
 }
 
-const num = (v: unknown) =>
+const num = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const string = (v: unknown): v is string => typeof v === 'string';
 const nullable = (v: unknown) => v === null || string(v);
@@ -466,6 +468,42 @@ export async function adminDashboard(request: Request, deps = services) {
   }
 }
 
+function storedEstimate(value: unknown): Report['aiEstimate'] {
+  if (!isRecord(value) || !string(value.version) || !num(value.eligibleChars))
+    return undefined;
+  const { status, version, eligibleChars } = value;
+  if (status === 'insufficient' || status === 'unavailable')
+    return { status, version, eligibleChars };
+  const { percent, aiChars, analyzedChars, units, aiUnits } = value;
+  if (
+    status !== 'ready' ||
+    typeof percent !== 'number' ||
+    !Number.isFinite(percent) ||
+    percent < 0 ||
+    percent > 100 ||
+    !num(aiChars) ||
+    !num(analyzedChars) ||
+    !num(units) ||
+    !num(aiUnits) ||
+    analyzedChars === 0 ||
+    analyzedChars > eligibleChars ||
+    aiChars > analyzedChars ||
+    units === 0 ||
+    aiUnits > units
+  )
+    return undefined;
+  return {
+    status,
+    version,
+    eligibleChars,
+    percent,
+    aiChars,
+    analyzedChars,
+    units,
+    aiUnits,
+  };
+}
+
 export async function adminDetail(
   request: Request,
   id: string,
@@ -538,6 +576,7 @@ export async function adminDetail(
       id,
       text: detail.text,
       expires_at: detail.expires_at,
+      aiEstimate: storedEstimate(detail.report.basic.aiEstimate),
       observations,
     } satisfies AdminDetail);
   } catch (error) {

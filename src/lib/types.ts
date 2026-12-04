@@ -27,7 +27,27 @@ export interface Sentence {
   findings: Finding[];
 }
 
+export const AI_ESTIMATE_VERSION = 'ko-deberta-v1';
+
+export type AiEstimate =
+  | {
+      status: 'ready';
+      percent: number;
+      aiChars: number;
+      analyzedChars: number;
+      eligibleChars: number;
+      units: number;
+      aiUnits: number;
+      version: string;
+    }
+  | {
+      status: 'insufficient' | 'unavailable';
+      eligibleChars: number;
+      version: string;
+    };
+
 export interface Report {
+  aiEstimate?: AiEstimate;
   text: string;
   options: Options;
   sentences: Sentence[];

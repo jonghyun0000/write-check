@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AdminDetail, AdminStats, Breakdown } from '../../server/admin';
+import AiEstimateCard from '../../components/AiEstimateCard';
 import styles from './admin.module.css';
 
 const counts = new Intl.NumberFormat('ko-KR');
@@ -183,6 +184,7 @@ function Detail({
           <p className={styles.sub}>
             보관 기한 {fmtTime(data.expires_at)} · 한국 시간
           </p>
+          <AiEstimateCard estimate={data.aiEstimate} />
           <h3>학생이 보관에 동의한 원문</h3>
           <div className={styles.raw}>{data.text}</div>
           <h3>검사에서 표시한 근거</h3>

@@ -1,13 +1,14 @@
 import { parseCollection, recordCheck } from '../../../server/collection.ts';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
+import { estimateAi } from '../../../server/ai-estimate.ts';
 import { analyze, countCharacters, MAX_CHARS } from '../../../lib/analysis.ts';
 import { DocumentError } from '../../../server/parsers/limits.ts';
 import { checkSource, inputError, isRecord, mediaType, parseOptions, PRIVATE_HEADERS, readRequestBytes } from '../../../server/request-input.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 15;
+export const maxDuration = 60;
 const compress = promisify(gzip);
 const REQUEST_BYTES = 384 * 1024;
 
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
     const options = parseOptions(data.options);
     const context = parseCollection(data.collection);
     const report = analyze(data.text, options);
+    report.aiEstimate = await estimateAi(report);
     const collection = await recordCheck(context, report);
     const json = JSON.stringify({ report, collection });
     const headers = new Headers({ ...PRIVATE_HEADERS, 'Content-Type': 'application/json; charset=utf-8', Vary: 'Accept-Encoding' });

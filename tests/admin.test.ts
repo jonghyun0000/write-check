@@ -22,7 +22,7 @@ const id = '8d17fd4a-6e14-41a0-adf0-574e3416964c';
 const testNow = Date.now();
 const expires = new Date(testNow + 86400000).toISOString();
 const token = 'isolated-test-database-token';
-function setup() {
+function setup(storedEstimate?: unknown) {
   const calls: string[] = [];
   const sessions = new Set<string>();
   let allow = true,
@@ -103,7 +103,7 @@ function setup() {
           id,
           text: '<script>원문</script>',
           expires_at: expires,
-          report: { basic: { sentences: [] } },
+          report: { basic: { sentences: [], aiEstimate: storedEstimate } },
           delete_token: 'never return',
         });
       throw Error('unexpected RPC');
@@ -233,7 +233,9 @@ test('dashboard selects only consented metadata; detail, expiry and logout alway
     ctx.deps,
   );
   assert.equal(detail.status, 200);
-  assert.doesNotMatch(await detail.text(), /never return/);
+  const historicalDetail = await detail.json();
+  assert.equal(historicalDetail.aiEstimate, undefined);
+  assert.doesNotMatch(JSON.stringify(historicalDetail), /never return/);
   assert.equal(
     (
       await adminLogout(
@@ -328,4 +330,26 @@ test('same-protocol listener aliases match the browser Host while other origins 
     (await adminLogin(request('http://127.0.0.1:4291'), ctx.deps)).status,
     200,
   );
+});
+
+test('retained detail returns only the recorded AI estimate fields, including a measured zero', async () => {
+  const estimate = {
+    status: 'ready',
+    percent: 0,
+    aiChars: 0,
+    analyzedChars: 180,
+    eligibleChars: 200,
+    units: 2,
+    aiUnits: 0,
+    version: 'model-test',
+  };
+  const ctx = setup({ ...estimate, internalDebug: 'never return' });
+  const cookie = await signedIn(ctx);
+  const response = await adminDetail(
+    req('GET', 'results/' + id + '/', undefined, cookie),
+    id,
+    ctx.deps,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).aiEstimate, estimate);
 });

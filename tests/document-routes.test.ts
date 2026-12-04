@@ -29,7 +29,9 @@ test('check returns the same report as the engine without retaining unexpected f
   const reply = await check(json({text,options:{...options, extra:'비공개필드'}}));
   assert.equal(reply.status,200);
   assert.match(reply.headers.get('cache-control')!,/private.*no-store/u);
-  assert.deepEqual((await reply.json()).report,analyze(text,options));
+  const {aiEstimate,...writingReport} = (await reply.json()).report;
+  assert.deepEqual(writingReport,analyze(text,options));
+  assert.equal(aiEstimate.status,'insufficient');
 });
 
 test('check rejects malformed encodings, wrong types, bad flags, and overlength input',async () => {

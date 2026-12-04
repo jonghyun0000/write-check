@@ -1,6 +1,7 @@
 import { parseCollection, recordCheck } from './collection.ts';
 import { DocumentError } from './parsers/limits.ts';
 import { parseOptions } from './request-input.ts';
+import { estimateAi } from './ai-estimate.ts';
 import { quotaConfigured, reserveAdvancedCall } from './advanced-quota.ts';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { analyze, countCharacters, MAX_CHARS } from '../lib/analysis.ts';
@@ -203,6 +204,7 @@ export async function postAdvanced(request: Request, config = credentials(), fet
     let output: unknown;
     try { output = JSON.parse(raw); } catch { throw badOutput(); }
     const result = checkedResult(output, excerpts, report.counts.eligible);
+    if (context.retainContent && !context.skip) report.aiEstimate = await estimateAi(report);
     const collection = await recordCheck(context, report, result);
     return reply({ ...result, collection });
   } catch (error) {

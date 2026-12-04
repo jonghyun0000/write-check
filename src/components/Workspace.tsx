@@ -164,7 +164,7 @@ export default function Workspace({
     setBusy(true);
     setError('');
     if (adjust) setPendingOptions(nextOptions);
-    const timer = window.setTimeout(() => controller.abort(), 35_000);
+    const timer = window.setTimeout(() => controller.abort(), 65_000);
     const payload = JSON.stringify([
       text,
       nextOptions,
@@ -445,8 +445,7 @@ export default function Workspace({
                 <div className="side-privacy">
                   <Info size={17} />
                   <p>
-                    점검 결과는 표현을 고칠 때 쓰는 참고 자료입니다. AI 작성률은
-                    산출하지 않습니다.
+                    결과에서 AI 생성으로 분류된 글자의 비율과 분석 범위를 확인하세요. 실제 AI 사용 여부는 작성 과정까지 살펴야 알 수 있습니다.
                   </p>
                 </div>
               </aside>
