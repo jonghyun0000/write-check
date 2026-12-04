@@ -32,7 +32,7 @@ export default defineConfig({
     ? undefined
     : {
         command:
-          'npm run build && python3 -m http.server 4173 --bind 127.0.0.1 --directory out',
+          'npm run build && npx next start -p 4173 -H 127.0.0.1',
         url: localURL,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,

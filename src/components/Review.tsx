@@ -29,6 +29,8 @@ type Props = {
   report: Report;
   previous: Report | null;
   optionsDraft?: Options;
+  supplement?: React.ReactNode;
+  requestStatus?: React.ReactNode;
   onEdit: () => void;
   onClear: () => void;
   onOptionsChange: (options: Options) => void;
@@ -126,6 +128,8 @@ export default function Review({
   report,
   previous,
   optionsDraft,
+  supplement,
+  requestStatus,
   onEdit,
   onClear,
   onOptionsChange,
@@ -304,12 +308,18 @@ export default function Review({
         </span>
       </div>
 
+      {supplement}
+      {requestStatus && <div className="check-status">{requestStatus}</div>}
       <details className={styles.settings}>
         <summary>
           <SlidersHorizontal size={16} />
           검사 조건
           <ChevronDown size={15} className={styles.down} />
         </summary>
+        <p className="check-condition-note">
+          검사 조건을 바꾸거나 문단을 다시 포함하면 원문과 설정을 Vercel 서버로
+          보내 다시 점검합니다.
+        </p>
         <div className={styles.settingFields}>
           <label>
             문서 유형

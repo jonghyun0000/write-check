@@ -2,7 +2,7 @@
   "id": "/",
   "name": "WRITE CHECK — 과제 문장 점검",
   "short_name": "WRITE CHECK",
-  "description": "내 기기에서 무료로 과제 문장을 점검합니다.",
+  "description": "과제 본문이나 문서 파일을 넣고 문장별 근거와 수정할 부분을 무료로 확인합니다.",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

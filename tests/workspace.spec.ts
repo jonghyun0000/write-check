@@ -155,18 +155,19 @@ test('키보드로 점검 기준과 개인정보 안내 열고 닫기', async ({
   await expect(guide).toBeFocused();
   await page.getByRole('button', { name: '원문 처리 안내' }).click();
   const privacy = page.getByRole('dialog', { name: '원문 처리 안내' });
-  await expect(privacy).toContainText('브라우저 안에서');
+  await expect(privacy).toContainText('Vercel');
   await privacy.getByRole('button', { name: '확인' }).click();
   await expect(privacy).toHaveCount(0);
 });
 
-test('입력·제출·결과 옵션 변경에서 원문 전송 없음, 새로고침 후 원문 삭제', async ({
+test('입력 중 전송 없이 점검 동작에서만 같은 서버에 요청하고 새로고침 후 원문 삭제', async ({
   page,
   context,
 }) => {
   const marker = 'WCDocProbe' + Date.now().toString(36);
   const origin = new URL(page.url()).origin;
   const unexpected: string[] = [];
+  const checks: string[] = [];
   const leaks = (value: string) =>
     value.includes(marker) ||
     value.includes(Buffer.from(marker).toString('base64'));
@@ -174,6 +175,10 @@ test('입력·제출·결과 옵션 변경에서 원문 전송 없음, 새로고
     const url = new URL(request.url());
     if (!['http:', 'https:'].includes(url.protocol)) return;
     const body = request.postDataBuffer();
+    if (url.origin === origin && url.pathname === '/api/check/' && request.method() === 'POST' && body && leaks(body.toString())) {
+      checks.push(url.pathname);
+      return;
+    }
     if (
       url.origin !== origin ||
       leaks(url.href) ||
@@ -198,6 +203,7 @@ test('입력·제출·결과 옵션 변경에서 원문 전송 없음, 새로고
     `실험 노트에 ${marker}를 기록했다.\n참고문헌\n공간 조사 일지.`,
   );
   await page.getByLabel('문서 유형', { exact: true }).selectOption('보고서');
+  expect(checks).toHaveLength(0);
   await submit(page).click();
   await expect(results(page)).toBeVisible();
   await sourcePanel(page)
@@ -227,6 +233,7 @@ test('입력·제출·결과 옵션 변경에서 원문 전송 없음, 새로고
   await expect(results(page)).toHaveCount(0);
   await expect(page.getByText(marker, { exact: false })).toHaveCount(0);
   expect(unexpected).toEqual([]);
+  expect(checks).toHaveLength(2);
 });
 
 test('예시 교체를 취소하면 초안 보존, 확인하면 예시 사용', async ({ page }) => {

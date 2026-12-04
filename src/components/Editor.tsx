@@ -244,7 +244,8 @@ export default function Editor({
 
         <div className={styles.actions}>
           <p className={styles.privacy}>
-            <LockKeyhole size={15} aria-hidden /> 원문은 이 기기에서만 처리해요.
+            <LockKeyhole size={15} aria-hidden /> 점검하면 원문과 설정을 Vercel
+            서버로 보냅니다.
           </p>
           <button
             type="submit"

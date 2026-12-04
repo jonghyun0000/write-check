@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlignLeft,
@@ -12,17 +13,15 @@ import {
   ScanText,
   ShieldCheck,
 } from 'lucide-react';
-import {
-  analyze,
-  countCharacters,
-  defaultOptions,
-  MAX_CHARS,
-} from '../lib/analysis';
+import { countCharacters, defaultOptions, MAX_CHARS } from '../lib/analysis';
 import type { Options, Report } from '../lib/types';
 import Editor from './Editor';
 import Review from './Review';
 import HelpDialog, { type HelpMode } from './HelpDialog';
 import PaperIllustration from './PaperIllustration';
+import FileImport from './FileImport';
+import AdvancedPanel from './AdvancedPanel';
+import { useWorkspaceSession } from './WorkspaceSession';
 
 const example = `대학 도서관의 빈자리 문제를 살펴보기 위해 평일 오후에 열람실을 방문했다. 학생들의 학습 환경을 개선하기 위해 좌석 이용 시간을 기록했다. 학생들의 학습 환경을 개선하기 위해 예약 화면도 함께 살펴보았다.
 
@@ -50,30 +49,46 @@ function Wordmark() {
   );
 }
 
-export default function Workspace() {
-  const [text, setText] = useState('');
-  const [options, setOptions] = useState<Options>(defaultOptions);
-  const [report, setReport] = useState<Report | null>(null);
-  const [previous, setPrevious] = useState<Report | null>(null);
-  const [view, setView] = useState<'edit' | 'review'>('edit');
+export default function Workspace({
+  mode = 'basic',
+}: {
+  mode?: 'basic' | 'advanced';
+}) {
+  const advanced = mode === 'advanced';
+  const {
+    text,
+    setText,
+    options,
+    setOptions,
+    report,
+    setReport,
+    previous,
+    setPrevious,
+    view,
+    setView,
+    advancedMemory,
+  } = useWorkspaceSession();
   const [help, setHelp] = useState<HelpMode | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const work = useRef<Worker | null>(null);
-  const request = useRef(0);
+  const [pendingOptions, setPendingOptions] = useState<Options | null>(null);
+  const [retryOptions, setRetryOptions] = useState<Options | null>(null);
+  const active = useRef<AbortController | null>(null);
   const top = useRef<HTMLDivElement>(null);
   useEffect(
     () => () => {
-      request.current++;
-      work.current?.terminate();
+      active.current?.abort();
+      active.current = null;
     },
     [],
   );
+
   function cancelAnalysis() {
-    request.current++;
-    work.current?.terminate();
-    work.current = null;
+    active.current?.abort();
+    active.current = null;
     setBusy(false);
+    setPendingOptions(null);
+    setRetryOptions(null);
   }
   function focusWorkspace() {
     requestAnimationFrame(() => {
@@ -109,7 +124,7 @@ export default function Workspace() {
       setPrevious(null);
     }
   }
-  function submit(nextOptions = options, adjust = false) {
+  async function submit(nextOptions = options, adjust = false) {
     if (!text.trim() || countCharacters(text) > MAX_CHARS) {
       setError(
         !text.trim()
@@ -119,14 +134,41 @@ export default function Workspace() {
       return;
     }
     cancelAnalysis();
-    setError('');
+    const controller = new AbortController();
+    active.current = controller;
     setBusy(true);
-    setOptions(nextOptions);
-    const id = request.current;
-    const finish = (next: Report) => {
-      if (id !== request.current) return;
-      work.current?.terminate();
-      work.current = null;
+    setError('');
+    if (adjust) setPendingOptions(nextOptions);
+    const timer = window.setTimeout(() => controller.abort(), 35_000);
+    try {
+      const response = await fetch('/api/check/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, options: nextOptions }),
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+      const data = await response.json().catch(() => null);
+      if (controller !== active.current) return;
+      if (!response.ok)
+        throw new Error(
+          typeof data?.error === 'string'
+            ? data.error
+            : '서버에서 점검을 마치지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        );
+      const next: Report | undefined = data?.report;
+      if (
+        !next ||
+        next.text !== text ||
+        !next.options ||
+        !Array.isArray(next.sentences) ||
+        !next.counts ||
+        typeof next.version !== 'string'
+      ) {
+        throw new Error(
+          '이번 요청과 일치하는 결과를 받지 못했습니다. 다시 점검해 주세요.',
+        );
+      }
       if (
         !adjust &&
         report &&
@@ -137,38 +179,26 @@ export default function Workspace() {
       setReport(next);
       setOptions(next.options);
       setView('review');
-      setBusy(false);
       if (!adjust) focusWorkspace();
-    };
-    const fallback = () => {
-      if (id !== request.current) return;
-      try {
-        finish(analyze(text, nextOptions));
-      } catch {
-        cancelAnalysis();
-        if (adjust && report) setOptions(report.options);
-        setError(
-          '점검을 마치지 못했습니다. 입력한 글을 유지했으니 다시 시도해 주세요.',
-        );
-      }
-    };
-    try {
-      const job = new Worker(
-        new URL('../lib/analyze.worker.ts', import.meta.url),
-        { type: 'module' },
+    } catch (cause) {
+      if (controller !== active.current) return;
+      if (adjust) setRetryOptions(nextOptions);
+      setError(
+        controller.signal.aborted
+          ? '서버 응답 시간이 길어 점검을 멈췄습니다. 다시 시도해 주세요.'
+          : cause instanceof TypeError
+            ? '서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.'
+            : cause instanceof Error
+              ? cause.message
+              : '점검을 마치지 못했습니다. 다시 시도해 주세요.',
       );
-      work.current = job;
-      job.onmessage = (event: MessageEvent<{ result?: Report }>) => {
-        if (event.data.result) finish(event.data.result);
-        else fallback();
-      };
-      job.onerror = (e) => {
-        e.preventDefault();
-        fallback();
-      };
-      job.postMessage({ text, options: nextOptions });
-    } catch {
-      fallback();
+    } finally {
+      window.clearTimeout(timer);
+      if (controller === active.current) {
+        active.current = null;
+        setBusy(false);
+        setPendingOptions(null);
+      }
     }
   }
   const reviewing = view === 'review' && !!report;
@@ -191,10 +221,22 @@ export default function Workspace() {
             <Wordmark />
           </a>
           <nav aria-label="주 메뉴">
-            <button className="nav-selected" onClick={edit}>
-              문장 점검
-            </button>
-            <button onClick={() => setHelp('guide')}>점검 기준</button>
+            <Link
+              href="/"
+              scroll={false}
+              className={!advanced ? 'nav-selected' : undefined}
+              aria-current={!advanced ? 'page' : undefined}
+            >
+              기본 점검
+            </Link>
+            <Link
+              href="/advanced/"
+              scroll={false}
+              className={advanced ? 'nav-selected' : undefined}
+              aria-current={advanced ? 'page' : undefined}
+            >
+              GPT 고급 분석
+            </Link>
           </nav>
           <button className="header-private" onClick={() => setHelp('privacy')}>
             <ShieldCheck size={16} /> 원문 보호
@@ -209,11 +251,31 @@ export default function Workspace() {
                 <span className="kicker-line" /> 대학생을 위한 무료 글쓰기 도구
               </div>
               <h1 id="title">
-                제출 전, <em>내 문장 점검하기</em>
+                {advanced ? (
+                  <>
+                    한 문장씩, <em>GPT 고급 분석</em>
+                  </>
+                ) : (
+                  <>
+                    제출 전, <em>내 문장 점검하기</em>
+                  </>
+                )}
               </h1>
               <p>
-                과제를 붙여 넣고 반복 표현, 문장 흐름, 출처를 확인하세요.
-                <br className="desktop-break" /> 문장마다 근거를 짚어 드립니다.
+                {advanced ? (
+                  <>
+                    먼저 기본 점검을 마치고, 더 읽어 볼 문장의 GPT 설명을
+                    요청하세요.
+                    <br className="desktop-break" /> OpenAI에 보낼 구간을 직접
+                    확인할 수 있습니다.
+                  </>
+                ) : (
+                  <>
+                    과제를 붙여 넣거나 파일에서 본문을 가져오세요.
+                    <br className="desktop-break" /> 반복 표현, 문장 흐름,
+                    출처를 문장별로 짚어 드립니다.
+                  </>
+                )}
               </p>
             </div>
             <PaperIllustration />
@@ -230,31 +292,63 @@ export default function Workspace() {
               <Review
                 report={report}
                 previous={previous}
-                optionsDraft={options}
+                optionsDraft={pendingOptions ?? options}
+                supplement={
+                  advanced && !busy ? (
+                    <AdvancedPanel report={report} memory={advancedMemory} />
+                  ) : null
+                }
+                requestStatus={
+                  busy ? (
+                    <p role="status">변경한 조건으로 기본 점검 중입니다.</p>
+                  ) : error ? (
+                    <div role="alert" className="check-retry">
+                      <span>{error}</span>
+                      {retryOptions && (
+                        <button
+                          type="button"
+                          onClick={() => submit(retryOptions, true)}
+                        >
+                          다시 시도
+                        </button>
+                      )}
+                    </div>
+                  ) : undefined
+                }
                 onEdit={edit}
                 onClear={() => setHelp('clear')}
                 onOptionsChange={(opts) => submit(opts, true)}
               />
-              {error && <p role="alert">{error}</p>}
             </>
           ) : (
             <>
-              <Editor
-                text={text}
-                onTextChange={updateText}
-                options={options}
-                onOptionsChange={(opts) => {
-                  cancelAnalysis();
-                  setOptions(opts);
-                }}
-                onSubmit={() => submit()}
-                busy={busy}
-                error={error}
-                onExample={() => {
-                  if (text.trim() || report) setHelp('replace');
-                  else clear(example);
-                }}
-              />
+              <div className="entry-stack">
+                <Editor
+                  text={text}
+                  onTextChange={updateText}
+                  options={options}
+                  onOptionsChange={(opts) => {
+                    cancelAnalysis();
+                    setOptions(opts);
+                  }}
+                  onSubmit={() => submit()}
+                  busy={busy}
+                  error={error}
+                  onExample={() => {
+                    if (text.trim() || report) setHelp('replace');
+                    else clear(example);
+                  }}
+                />
+                <FileImport
+                  hasDraft={!!text.trim()}
+                  disabled={busy}
+                  onImport={(value) => {
+                    updateText(value);
+                    setReport(null);
+                    setPrevious(null);
+                  }}
+                />
+              </div>
               <aside className="guide-side" aria-label="점검 도움말">
                 <div className="guide-intro">
                   <span className="guide-emblem">

@@ -82,18 +82,23 @@ a {
   align-self: stretch;
   gap: 26px;
 }
-.header-inner nav button,
+.header-inner nav :is(button, a),
 .header-private,
 .footer-inner button {
   border: 0;
   background: transparent;
   font-weight: 650;
 }
-.header-inner nav button {
+.header-inner nav :is(button, a) {
   position: relative;
   padding: 0 2px;
   font-size: 0.93rem;
   color: var(--muted);
+}
+.header-inner nav a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 .header-inner nav .nav-selected {
   color: var(--blue);
@@ -117,7 +122,7 @@ a {
   font-size: 0.86rem;
   padding: 9px 0;
 }
-.header-inner button:hover,
+.header-inner :is(button, a):hover,
 .footer-inner button:hover {
   color: var(--blue);
 }
@@ -392,6 +397,38 @@ a {
   align-items: start;
   gap: 22px;
   margin-top: 22px;
+}
+.entry-stack {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+}
+.check-status {
+  margin-block: 10px;
+  color: #324d69;
+  font-size: 0.9rem;
+}
+.check-condition-note {
+  margin: 0 16px 10px;
+  color: #4f657c;
+  font-size: 0.86rem;
+}
+.check-retry {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid #e0c6c0;
+  border-radius: 8px;
+  background: #fff9f7;
+}
+.check-retry button {
+  padding: 5px 10px;
+  border: 1px solid #c3ced9;
+  border-radius: 6px;
+  background: white;
+  color: #244767;
 }
 #workspace {
   scroll-margin-top: 12px;
@@ -719,7 +756,7 @@ a {
   .header-inner nav {
     gap: 10px;
   }
-  .header-inner nav button {
+  .header-inner nav :is(button, a) {
     font-size: 0.82rem;
     white-space: nowrap;
   }
