@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
+import Link from 'next/link';
 import SplashStart from '../components/SplashStart';
-import { CircleHelp, FileText, Plus } from 'lucide-react';
+import { ArrowUpRight, CircleHelp, FileText, Plus } from 'lucide-react';
 import styles from './splash.module.css';
 
 export const metadata: Metadata = {
@@ -85,6 +86,9 @@ export default function Home() {
               Word <i>·</i> 한글 <i>·</i> PDF
             </strong>
           </div>
+          <Link href="/compare/" className={styles.compareLink}>
+            과제와 참고자료 대조 <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
           <details className={styles.note}>
             <summary>
               <CircleHelp size={16} aria-hidden="true" /> AI 사용률이란?{' '}

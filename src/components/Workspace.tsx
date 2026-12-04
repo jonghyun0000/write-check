@@ -7,6 +7,7 @@ import type { Options } from '../lib/types';
 import { runCheck } from '../lib/run-check';
 import { ReceiptPanel } from './CollectionControls';
 import Editor from './Editor';
+import ToolHeader from './ToolHeader';
 import Review from './Review';
 import HelpDialog, { type HelpMode } from './HelpDialog';
 import InstallControl from './InstallControl';
@@ -21,17 +22,6 @@ const example = `대학 도서관의 빈자리 문제를 살펴보기 위해 평
 
 참고문헌
 현장 관찰 기록, 도서관 좌석 이용 조사 노트.`;
-function Wordmark() {
-  return (
-    <span className="wordmark">
-      <img alt="" src="/mark.svg" width="33" height="33" />
-      <b>
-        WRITE<span>CHECK</span>
-      </b>
-    </span>
-  );
-}
-
 export default function Workspace({
   mode = 'advanced',
 }: {
@@ -41,6 +31,8 @@ export default function Workspace({
   const {
     text,
     setText,
+    reference,
+    setReference,
     options,
     setOptions,
     report,
@@ -99,6 +91,7 @@ export default function Workspace({
   function clear(exampleText = '') {
     cancelAnalysis();
     setText(exampleText);
+    setReference('');
     setField('미선택');
     setPurpose('미선택');
     setInputMethod('paste');
@@ -113,13 +106,13 @@ export default function Workspace({
     setView('edit');
     focusWorkspace();
   }
-  function edit(sentenceId?: string) {
+  function edit(sentenceId?: string, passage?: { start: number; end: number }) {
     cancelAnalysis();
     setRetain(false);
     setView('edit');
     setError('');
-    const sentence = report?.sentences.find((item) => item.id === sentenceId);
-    if (!sentence || !report || text !== report.text) return focusWorkspace();
+    const selection = passage ?? report?.sentences.find((item) => item.id === sentenceId);
+    if (!selection || !report || text !== report.text) return focusWorkspace();
     // A textarea normalizes CRLF from imported documents to a single LF.
     const offset = (end: number) =>
       text.slice(0, end).replace(/\r\n?/g, '\n').length;
@@ -127,7 +120,7 @@ export default function Workspace({
       const input = editorInput.current;
       if (!input) return;
       input.focus({ preventScroll: true });
-      input.setSelectionRange(offset(sentence.start), offset(sentence.end));
+      input.setSelectionRange(offset(selection.start), offset(selection.end));
       input.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
   }
@@ -276,34 +269,11 @@ export default function Workspace({
       <a className="skip-link" href="#workspace">
         점검 도구로 건너뛰기
       </a>
-      <header className="site-header">
-        <div className="wrap header-inner">
-          <Link className="brand-link" href="/" aria-label="WRITE CHECK 홈">
-            <Wordmark />
-          </Link>
-          <nav aria-label="주 메뉴">
-            <Link
-              href="/advanced/"
-              scroll={false}
-              className={advanced ? 'nav-selected' : undefined}
-              aria-current={advanced ? 'page' : undefined}
-            >
-              GPT 고급 분석
-            </Link>
-            <Link
-              href="/basic/"
-              scroll={false}
-              className={!advanced ? 'nav-selected' : undefined}
-              aria-current={!advanced ? 'page' : undefined}
-            >
-              기본 점검
-            </Link>
-          </nav>
-          <button className="header-private" onClick={() => setHelp('privacy')}>
-            <ShieldCheck size={16} /> 원문 보호
-          </button>
-        </div>
-      </header>
+      <ToolHeader current={mode}>
+        <button className="header-private" onClick={() => setHelp('privacy')}>
+          <ShieldCheck size={16} /> 원문 보호
+        </button>
+      </ToolHeader>
       <main className="wrap stage">
         {!reviewing && (
           <section className="hero" aria-labelledby="title">
@@ -332,6 +302,8 @@ export default function Workspace({
               <ReceiptPanel receipt={receipt} />
               <Review
                 report={report}
+                reference={reference}
+                onReferenceChange={setReference}
                 previous={previous}
                 optionsDraft={pendingOptions ?? options}
                 supplement={
@@ -363,6 +335,7 @@ export default function Workspace({
                 }
                 onEdit={() => edit()}
                 onEditSentence={edit}
+                onEditPassage={(start, end) => edit(undefined, { start, end })}
                 onClear={() => setHelp('clear')}
                 onOptionsChange={(opts) => submit(opts, true)}
               />
@@ -382,6 +355,7 @@ export default function Workspace({
                       disabled={busy}
                       onImport={(value, method) => {
                         updateText(value);
+                        setReference('');
                         setInputMethod(method);
                         setReceipt(null);
                         setReport(null);

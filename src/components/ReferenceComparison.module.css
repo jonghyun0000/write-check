@@ -1,0 +1,238 @@
+.panel {
+  margin: 1rem 0;
+  border: 1px solid #cbd8e8;
+  border-radius: 14px;
+  background: #fff;
+  color: #193451;
+  min-width: 0;
+}
+.heading {
+  margin: 0;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  padding: 1rem 1.2rem;
+  color: #22496f;
+  font-size: 1rem !important;
+  font-weight: 720 !important;
+  text-align: left;
+}
+.toggle:hover,
+.quiet:hover,
+.edit:hover {
+  background: #f0f5fc;
+}
+.arrow {
+  margin-left: auto;
+}
+.toggle[aria-expanded='true'] .arrow {
+  transform: rotate(180deg);
+}
+.body {
+  padding: 0.95rem 1.2rem 1.15rem;
+  border-top: 1px solid #dce4ef;
+}
+.panel[data-standalone] {
+  margin: 0;
+}
+.panel[data-standalone] .body {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 0;
+}
+.labelRow,
+.matchHead,
+.actions,
+.guidance,
+.matchHead label,
+.excerpt h4,
+.edit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.labelRow,
+.matchHead,
+.guidance {
+  justify-content: space-between;
+}
+.labelRow label,
+.matchHead h3,
+.matchHead label,
+.measure h3 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 710;
+}
+.labelRow span,
+.matchHead > span,
+.excerpt h4 span {
+  color: #4f647a;
+  font-weight: 500;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.panel textarea {
+  display: block;
+  width: 100%;
+  min-height: 6.5rem;
+  margin: 0.45rem 0;
+  padding: 0.65rem 0.8rem;
+  resize: vertical;
+  border: 1px solid #abbdcf;
+  border-radius: 7px;
+  background: white;
+  color: #172f48;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.panel textarea::placeholder {
+  color: #5a6b7d;
+}
+.panel :is(button, textarea, select):focus-visible {
+  outline: 3px solid #2254da;
+  outline-offset: 3px;
+}
+.panel .note,
+.panel .rule,
+.panel .guidance p {
+  margin: 0;
+  color: #4a6175;
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+.panel .error {
+  color: #982d29;
+  margin: 0.4rem 0 0;
+  font-size: 0.86rem;
+}
+.actions {
+  margin-top: 0.7rem;
+}
+.primary,
+.quiet,
+.edit {
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 7px;
+  font-size: 0.86rem !important;
+  font-weight: 650 !important;
+}
+.primary {
+  border: 1px solid #1d4fc5;
+  color: #fff;
+  background: #2254c9;
+}
+.primary:hover {
+  background: #1841a5;
+}
+.quiet,
+.edit {
+  border: 1px solid #c9d6e4;
+  color: #335577;
+  background: #fff;
+}
+.results {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #dce4ef;
+}
+.measure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  background: #eef5f3;
+  color: #214e46;
+}
+.measure h3 {
+  font-size: 1rem;
+}
+.measure strong {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.panel .measure p {
+  margin: 0;
+  grid-column: 1 / -1;
+  font-size: 0.84rem;
+}
+.panel .rule {
+  margin: 0.45rem 0 1rem;
+}
+.matchHead {
+  margin-bottom: 0.5rem;
+}
+.matchHead select {
+  max-width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #acbdce;
+  border-radius: 5px;
+  background: white;
+  color: #244260;
+  font-size: 0.83rem;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.excerpt {
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #dae3ec;
+  border-radius: 8px;
+}
+.excerpt h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.86rem;
+}
+.excerpt blockquote {
+  margin: 0;
+  max-height: 13rem;
+  overflow: auto;
+  font-size: 0.94rem;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  color: #4c6076;
+}
+.excerpt mark {
+  background: #d8eee7;
+  color: #153e35;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.guidance {
+  margin-top: 0.65rem;
+}
+.panel .noMatch {
+  margin: 0;
+  color: #304b64;
+  font-size: 0.9rem;
+}
+@media (max-width: 600px) {
+  .body,
+  .toggle {
+    padding-inline: 0.85rem;
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .panel {
+    display: none !important;
+  }
+}

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { Report, Options } from '../lib/types';
 import AiEstimateCard from './AiEstimateCard';
+import ReferenceComparison from './ReferenceComparison';
 import styles from './Review.module.css';
 
 type Sentence = Report['sentences'][number];
@@ -28,12 +29,15 @@ type Status = Sentence['status'];
 type Filter = Status | 'all';
 type Props = {
   report: Report;
+  reference: string;
+  onReferenceChange: (value: string) => void;
   previous: Report | null;
   optionsDraft?: Options;
   supplement?: React.ReactNode;
   requestStatus?: React.ReactNode;
   onEdit: () => void;
   onEditSentence: (id: string) => void;
+  onEditPassage: (start: number, end: number) => void;
   onClear: () => void;
   onOptionsChange: (options: Options) => void;
 };
@@ -128,12 +132,15 @@ function markExclusions(sentence: Sentence, source: string) {
 
 export default function Review({
   report,
+  reference,
+  onReferenceChange,
   previous,
   optionsDraft,
   supplement,
   requestStatus,
   onEdit,
   onEditSentence,
+  onEditPassage,
   onClear,
   onOptionsChange,
 }: Props) {
@@ -253,6 +260,12 @@ export default function Review({
         estimate={report.aiEstimate}
         source={report.text}
         printing={printing}
+      />
+      <ReferenceComparison
+        draft={report.text}
+        reference={reference}
+        onReferenceChange={onReferenceChange}
+        onEditPassage={onEditPassage}
       />
       {supplement}
 

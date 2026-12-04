@@ -392,10 +392,7 @@ a {
     padding: 19px;
   }
 }
-@media (max-width: 380px) {
-  .wrap {
-    width: calc(100% - 24px);
-  }
+@media (max-width: 455px) {
   .header-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -414,12 +411,17 @@ a {
   .header-inner nav {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
   }
   .header-inner nav a {
     min-height: 38px;
     justify-content: center;
+  }
+}
+@media (max-width: 380px) {
+  .wrap {
+    width: calc(100% - 24px);
   }
   .stage {
     padding-top: 20px;

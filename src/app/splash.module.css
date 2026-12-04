@@ -214,6 +214,17 @@
   margin-inline: 4px;
   color: #777a70;
 }
+.compareLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .note {
   font-size: 0.83rem;
   position: relative;

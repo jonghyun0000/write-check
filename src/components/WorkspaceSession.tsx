@@ -17,6 +17,7 @@ function useWritingSession() {
   const [inputMethod, setInputMethod] = useState<InputMethod>('paste');
   const [receipt, setReceipt] = useState<CollectionReceipt | null>(null);
   const [text, setText] = useState('');
+  const [reference, setReference] = useState('');
   const [options, setOptions] = useState<Options>(defaultOptions);
   const [report, setReport] = useState<Report | null>(null);
   const [previous, setPrevious] = useState<Report | null>(null);
@@ -25,6 +26,8 @@ function useWritingSession() {
   return {
     text,
     setText,
+    reference,
+    setReference,
     options,
     setOptions,
     report,

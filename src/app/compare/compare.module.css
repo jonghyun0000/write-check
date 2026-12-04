@@ -1,0 +1,76 @@
+.stage {
+  max-width: 900px;
+}
+.hero {
+  max-width: 760px;
+}
+.workbench {
+  display: grid;
+  gap: 16px;
+}
+.sheet {
+  padding: clamp(17px, 3vw, 28px);
+  background: #fff;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  min-width: 0;
+}
+.sheetHeader,
+.sheetHeader h2,
+.example {
+  display: flex;
+  align-items: center;
+}
+.sheetHeader {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.sheetHeader h2 {
+  margin: 0;
+  gap: 8px;
+  font-size: 1.1rem;
+  letter-spacing: -0.035em;
+}
+.sheetHeader h2 svg {
+  color: var(--blue);
+}
+.example {
+  gap: 7px;
+  padding: 8px 12px;
+  background: #f3f5fb;
+  border: 1px solid #d6dceb;
+  border-radius: 8px;
+  color: #233e91;
+  font-size: .86rem;
+  font-weight: 650;
+}
+.sheet textarea {
+  width: 100%;
+  display: block;
+  min-height: 115px;
+  resize: vertical;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #b8bec7;
+  color: var(--ink);
+  line-height: 1.6;
+}
+.sheet textarea:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.count {
+  text-align: right;
+  font-size: .78rem;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pasteError {
+  color: #922a24;
+  font-size: .87rem;
+  margin: 8px 0;
+}

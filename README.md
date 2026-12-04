@@ -2,7 +2,7 @@
 
 대학생이 과제를 제출하기 전에 쓰는 무료 한국어 문장 점검 웹앱입니다. 학생은 가입하거나 API 키를 입력할 필요가 없습니다.
 
-[서비스 소개](https://write-check-campus.vercel.app/) · [GPT 고급 분석](https://write-check-campus.vercel.app/advanced/) · [기본 점검](https://write-check-campus.vercel.app/basic/) · [관리자 대시보드](https://write-check-campus.vercel.app/admin/) · [출시 평가와 개선 계획](docs/release-review.ko.md)
+[서비스 소개](https://write-check-campus.vercel.app/) · [GPT 고급 분석](https://write-check-campus.vercel.app/advanced/) · [기본 점검](https://write-check-campus.vercel.app/basic/) · [내 자료와 대조](https://write-check-campus.vercel.app/compare/) · [관리자 대시보드](https://write-check-campus.vercel.app/admin/) · [출시 평가와 개선 계획](docs/release-review.ko.md) · [카피킬러·GPTZero·Turnitin 비교](docs/competitive-review.ko.md)
 
 ## 과제 점검
 
@@ -12,6 +12,12 @@
 4. 글을 고쳐 다시 점검하면 직전 결과와 비교합니다. **인쇄 · PDF 저장**으로 결과를 보관할 수 있습니다.
 
 결과 첫머리의 **AI 사용률 추정**은 한국어 문단 분류 모델이 AI 생성 특징으로 표시한 글자 수를 실제 분석한 글자 수로 나눠 보여줍니다. 계산에는 공백을 제외합니다. 함께 표시되는 분자·분모, 분석 구간 수와 미분석 분량을 확인하세요. 글만으로 실제 AI 사용 내역이나 표절 여부를 확인할 수 없습니다. [산정 방식과 검증 결과](docs/ai-model/README.ko.md)
+
+## 내 자료와 대조
+
+**자료 대조** 화면에 내 과제와 강의자료 또는 논문의 일부를 각각 최대 20,000자까지 붙여넣습니다. 두 글은 브라우저 안에서 비교하며 서버 전송이나 가입 없이 반복해서 확인할 수 있습니다. 공백·구두점·기호를 제외한 글자와 숫자가 12자 이상 연속으로 일치하면 양쪽 원문과 행 번호를 보여줍니다. 과제의 같은 위치는 한 번만 집계합니다. 인용한 문구도 대조 대상이며 유사 표현이나 다른 웹 자료는 검색하지 않습니다.
+
+과제 검사 결과 안에서도 **내 자료와 대조하기**를 열어 같은 기능을 쓸 수 있습니다. 과제 자체는 선택한 검사 방식에 따라 처리되며, 이 칸에 추가한 참고자료는 기기 안에 머뭅니다.
 
 ## GPT 고급 점검
 
