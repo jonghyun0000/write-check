@@ -2,7 +2,7 @@
 
 대학생이 과제를 제출하기 전에 쓰는 무료 한국어 문장 점검 웹앱입니다. 학생은 가입하거나 API 키를 입력할 필요가 없습니다.
 
-[GPT 고급 분석](https://write-check-campus.vercel.app/) · [기본 점검](https://write-check-campus.vercel.app/basic/) · [관리자 대시보드](https://write-check-campus.vercel.app/admin/) · [제품 평가와 개선 계획](docs/product-review.ko.md)
+[GPT 고급 분석](https://write-check-campus.vercel.app/) · [기본 점검](https://write-check-campus.vercel.app/basic/) · [관리자 대시보드](https://write-check-campus.vercel.app/admin/) · [출시 평가와 개선 계획](docs/release-review.ko.md)
 
 ## 과제 점검
 
