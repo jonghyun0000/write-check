@@ -136,8 +136,11 @@ test('첫 화면에서 전송 범위를 미리 보고, 한 번의 동의로 GPT�
     collection: { retainContent: false },
   });
   await nav.getByRole('link', { name: '기본 점검', exact: true }).click();
+  await expect(page).toHaveURL(/\/basic\/$/);
+  await expect(nav.getByRole('link', { name: '기본 점검', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(aiEstimate(page)).toContainText('0%');
   await page.goBack();
+  await expect(page).toHaveURL(new URL('/', page.url()).href);
   await expect(result(page)).toContainText('조사한 인원수를 함께 적으세요.');
   expect(calls).toHaveLength(1);
 });
