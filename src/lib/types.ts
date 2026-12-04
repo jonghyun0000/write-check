@@ -29,6 +29,20 @@ export interface Sentence {
 
 export const AI_ESTIMATE_VERSION = 'ko-deberta-v1';
 
+// Positions use half-open UTF-16 offsets into the corresponding report.text.
+export interface EstimateRange {
+  start: number;
+  end: number;
+  chars: number;
+  ai: boolean;
+}
+
+export interface EstimateCoverage {
+  shortOrNonKoreanChars: number;
+  unsampledChars: number;
+  abstainedChars: number;
+}
+
 export type AiEstimate =
   | {
       status: 'ready';
@@ -38,6 +52,8 @@ export type AiEstimate =
       eligibleChars: number;
       units: number;
       aiUnits: number;
+      ranges?: EstimateRange[];
+      coverage?: EstimateCoverage;
       version: string;
     }
   | {

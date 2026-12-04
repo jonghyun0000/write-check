@@ -182,3 +182,71 @@ test('관리자 상세에는 선택 보관된 추정률이 있으면 표시하�
     archived = undefined;
   }
 });
+
+test('실제 분류에 반영한 원문과 제외 분량을 키보드로 확인하고 접힌 근거도 PDF에 포함한다', async ({
+  page,
+}) => {
+  const first =
+    '화요일 아침, 온도계를 꽂아 둔 자리를 조교님이 바꿔 놓으셨다. 표에 적힌 두 수치를 나란히 보고서야 어제 기록과 그대로 비교할 수 없다는 걸 알았다.';
+  const second =
+    '갯벌은 조수 간만의 차이로 인해 주기적으로 물에 잠기거나 드러나는 연안 지역을 의미합니다. 이러한 지역은 다양한 생물에게 서식지를 제공하며, 오염 물질을 정화하는 데 중요한 역할을 합니다.';
+  const quotation = '> 제외 인용문 🌳';
+  const short = '관찰 기록';
+  const source = [
+    quotation,
+    first,
+    second,
+    short,
+    '참고문헌',
+    '별도 자료 목록',
+  ].join('\n\n');
+  await page.goto('/basic/');
+  await page.getByRole('textbox', { name: '본문', exact: true }).fill(source);
+  await upload(page).click();
+  const card = region(page);
+  const toggle = card.getByRole('button', {
+    name: '계산에 반영한 원문 2구간 보기',
+  });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false', {
+    timeout: 30_000,
+  });
+  await expect(card).toContainText('57%');
+  await expect(card).toContainText('AI가 쓴 56편 중 15편');
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  const list = card.getByRole('list', { name: '계산에 반영한 원문 구간' });
+  await expect(list).toBeVisible();
+  const rows = list.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('AI 특징 미표시');
+  await expect(rows.nth(0).locator('blockquote')).toHaveText(first);
+  await expect(rows.nth(1)).toContainText('AI 특징 표시');
+  await expect(rows.nth(1).locator('blockquote')).toHaveText(second);
+  await expect(list).not.toContainText('별도 자료 목록');
+  const offset = Array.from(quotation + '\n\n').length + 1;
+  await expect(rows.nth(0)).toContainText(
+    '원문 ' + offset + '~' + (offset + Array.from(first).length - 1) + '번째',
+  );
+  const breakdown = card.locator('dl');
+  const count = (s: string) => Array.from(s.replace(/\s/gu, '')).length;
+  await expect(
+    breakdown.locator('div').filter({ hasText: '검사에서 제외한 글자' }),
+  ).toContainText(count(quotation + '참고문헌별도 자료 목록') + '자');
+  await expect(
+    breakdown.locator('div').filter({ hasText: '길이·한국어 기준 미충족' }),
+  ).toContainText(count(short) + '자');
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const pdf = await extractText(
+    new Uint8Array(await page.pdf({ format: 'A4' })),
+    { mergePages: true },
+  );
+  const printed = pdf.text.replace(/[\s\u0001]+/gu, '');
+  for (const value of [
+    '계산에반영한원문구간',
+    'AI특징미표시',
+    'AI특징표시',
+    '공백제외81자',
+  ])
+    expect(printed).toContain(value);
+});

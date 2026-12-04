@@ -22,6 +22,7 @@ export async function POST(request: Request) {
     if (countCharacters(data.text) > MAX_CHARS) throw new DocumentError(413, '20,000자 이하로 입력해 주세요.');
     const options = parseOptions(data.options);
     const context = parseCollection(data.collection);
+    if (data.recoveringGpt === true) context.fallbackCode = 'transport';
     const report = analyze(data.text, options);
     report.aiEstimate = await estimateAi(report);
     const collection = await recordCheck(context, report);

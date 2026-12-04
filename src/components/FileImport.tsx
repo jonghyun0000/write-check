@@ -80,6 +80,7 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
   async function extract() {
     if (!file || disabled || active.current) return;
     const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 35_000);
     active.current = controller;
     setPending(true);
     setError('');
@@ -111,15 +112,18 @@ export default function FileImport({ onImport, disabled, hasDraft }: FileImportP
           : [],
       });
     } catch (cause) {
-      if (controller === active.current && !controller.signal.aborted)
+      if (controller === active.current)
         setError(
-          cause instanceof TypeError
+          controller.signal.aborted
+            ? '파일 추출 응답이 늦어 중단했습니다. 입력하던 글은 그대로입니다. 같은 파일로 다시 시도할 수 있습니다.'
+            : cause instanceof TypeError
             ? '서버에 연결할 수 없습니다. 인터넷 연결을 확인해 주세요.'
             : cause instanceof Error
               ? cause.message
               : '문서를 처리할 수 없습니다.',
         );
     } finally {
+      window.clearTimeout(timer);
       if (controller === active.current) {
         active.current = null;
         setPending(false);

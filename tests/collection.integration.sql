@@ -1,4 +1,4 @@
--- Run in a disposable PostgreSQL database after the three migrations. All fixtures are rolled back.
+-- Run in a disposable PostgreSQL database after all migrations using the public API schema. All fixtures are rolled back.
 \set ON_ERROR_STOP on
 begin;
 insert into write_check_private.server_credentials(singleton,token_sha256)
@@ -17,6 +17,10 @@ declare
   res jsonb; dashboard jsonb; before_total int;
 begin
   assert not has_table_privilege('anon','write_check_private.retained','SELECT');
+  assert not has_table_privilege('anon','write_check_private.result_access','SELECT,INSERT');
+  assert not has_table_privilege('authenticated','write_check_private.result_access','SELECT,INSERT');
+  assert not has_table_privilege('service_role','write_check_private.result_access','SELECT,INSERT');
+  assert not has_function_privilege('authenticated','public.write_check_record_outcome(text,uuid,text,text,text,text,text,int,int,jsonb,boolean,text,jsonb,text)','EXECUTE');
   assert not has_table_privilege('authenticated','write_check_private.check_events','SELECT');
   assert not has_table_privilege('service_role','write_check_private.retained','SELECT');
   assert not has_function_privilege('anon','write_check_private.require_token(text)','EXECUTE');
@@ -47,11 +51,18 @@ begin
   assert abs(extract(epoch from ((res->>'expires_at')::timestamptz-now()))-2592000) < 1;
   res := public.write_check_record(tok,id2,'basic','교육','제출 전 퇴고','보고서','pdf',1,0,signals,true,repeat('a',64),basic);
   assert (res->>'saved')::boolean and not (res->>'created')::boolean;
+  begin
+    perform public.write_check_detail(tok,'invalid-session',id2);
+    raise exception 'accepted an invalid session';
+  exception when sqlstate 'PT401' then null; end;
+  assert public.write_check_detail(tok,session_hash,id1) is null;
   assert public.write_check_detail(tok,session_hash,id2)->>'text'='합성 학생 글.';
   res := public.write_check_record(tok,id3,'gpt','교육','제출 전 퇴고','보고서','pdf',1,0,signals,true,repeat('9',64),
     basic || '{"advanced":{"notes":[],"reviewedIds":["s1"]}}');
   assert (res->>'saved')::boolean;
   dashboard := public.write_check_dashboard(tok,session_hash,7);
+  assert (select count(*)=1 from jsonb_array_elements(dashboard->'access_log') a where a->>'event_id'=id2::text);
+  assert not exists (select from jsonb_array_elements(dashboard->'access_log') a where a->>'event_id'=id1::text);
   assert (dashboard->>'total')::int=before_total+3;
   assert jsonb_array_length(dashboard->'hours')=24 and jsonb_array_length(dashboard->'days')=7;
   assert exists(select from jsonb_array_elements(dashboard->'patterns') row where row->>'field'='교육' and row->>'purpose'='제출 전 퇴고');
@@ -65,6 +76,23 @@ begin
   assert public.write_check_detail(tok,session_hash,id2) is null;
   res := public.write_check_record(tok,id2,'basic','교육','제출 전 퇴고','보고서','pdf',1,0,signals,true,repeat('d',64),basic);
   assert not (res->>'saved')::boolean and not (res->>'created')::boolean;
+  declare
+    measure_id uuid := gen_random_uuid();
+    initial bigint;
+  begin
+    select coalesce(sum((o->>'count')::bigint),0) into initial from jsonb_array_elements(dashboard->'outcomes') o where o->>'label'='daily_limit';
+    begin
+      perform public.write_check_record_outcome(tok,measure_id,'basic','교육','제출 전 퇴고','보고서','pdf',1,0,signals,false,null,null,'raw student identifier');
+      raise exception 'invalid label accepted';
+    exception when check_violation then null; end;
+    res := public.write_check_record_outcome(tok,measure_id,'basic','교육','제출 전 퇴고','보고서','pdf',1,0,signals,false,null,null,'daily_limit');
+    assert (res->>'created')::boolean;
+    res := public.write_check_record_outcome(tok,measure_id,'basic','교육','제출 전 퇴고','보고서','pdf',1,0,signals,false,null,null,'transport');
+    assert not (res->>'created')::boolean;
+    dashboard := public.write_check_dashboard(tok,session_hash,7);
+    assert (select (o->>'count')::bigint=initial+1 from jsonb_array_elements(dashboard->'outcomes') o where o->>'label'='daily_limit');
+    assert (select sum((o->>'count')::int)=(dashboard->>'total')::int from jsonb_array_elements(dashboard->'outcomes') o);
+  end;
 end;
 $$;
 reset role;
@@ -72,7 +100,10 @@ update write_check_private.retained set expires_at=now()-interval '1 second' whe
 do $$
 begin
   assert public.write_check_detail('write-check-synthetic-test-token-0123456789',repeat('c',64),'124a0c7d-83e3-4c51-bf27-0b581bd33d04') is null;
+  assert (select count(*)=2 from write_check_private.result_access where event_id='f1c63c18-5391-425a-9960-9686436f650a');
+  insert into write_check_private.result_access(event_id, opened_at) values ('124a0c7d-83e3-4c51-bf27-0b581bd33d04',now()-interval '31 days');
   perform write_check_private.purge_expired();
+  assert not exists(select from write_check_private.result_access where opened_at<=now()-interval '30 days');
   assert not exists(select from write_check_private.retained where event_id='124a0c7d-83e3-4c51-bf27-0b581bd33d04');
 end;
 $$;

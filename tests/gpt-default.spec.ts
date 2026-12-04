@@ -18,6 +18,7 @@ const skipped = { statistics: 'skipped', retention: 'not_requested' };
 type Submission = {
   text: string;
   options: Options;
+  recoveringGpt?: boolean;
   includeReport?: boolean;
   consent?: boolean;
   collection: {
@@ -212,6 +213,7 @@ test('GPT 요청의 연결이 끊기면 같은 요청 ID·검사 조건으로 �
   expect(basic[0].collection).toEqual(advanced[0].collection);
   expect(basic[0].text).toBe(draft);
   expect(basic[0].options).toEqual(advanced[0].options);
+  expect(basic[0].recoveringGpt).toBe(true);
 });
 
 test('검사 조건을 바꿔 새로 포함한 문장은 다음 동의 전까지 GPT에 보내지 않는다', async ({

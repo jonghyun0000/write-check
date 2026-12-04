@@ -25,5 +25,7 @@ test(
     assert.equal(result.aiUnits, 1);
     assert.equal(result.units, 2);
     assert.equal(result.percent, 57);
+    const evaluated = result.ranges?.map(range => ({ text: text.slice(range.start, range.end), ai: range.ai }));
+    assert.deepEqual(evaluated, text.split('\n\n').map((paragraph, i) => ({ text: paragraph, ai: i === 1 })));
   },
 );

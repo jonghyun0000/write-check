@@ -42,7 +42,7 @@ for (const ext of ['doc','docx','pdf','hwp','hwpx']) test('reads Korean paragrap
 
 test('reports protected and image-only PDFs distinctly', async () => {
   await assert.rejects(extractDocument(await fixture('protected.pdf'), 'p.pdf'), errorLike(422,/암호/u));
-  await assert.rejects(extractDocument(await fixture('no-copy.pdf'), 'r.pdf'), errorLike(422,/보호/u));
+  await assert.rejects(extractDocument(await fixture('no-copy.pdf'), 'r.pdf'), errorLike(422,/텍스트 복사를 제한/u));
   await assert.rejects(extractDocument(await fixture('image-only.pdf'), 's.pdf'), errorLike(422,/OCR/u));
 });
 

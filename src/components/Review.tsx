@@ -33,6 +33,7 @@ type Props = {
   supplement?: React.ReactNode;
   requestStatus?: React.ReactNode;
   onEdit: () => void;
+  onEditSentence: (id: string) => void;
   onClear: () => void;
   onOptionsChange: (options: Options) => void;
 };
@@ -132,6 +133,7 @@ export default function Review({
   supplement,
   requestStatus,
   onEdit,
+  onEditSentence,
   onClear,
   onOptionsChange,
 }: Props) {
@@ -247,7 +249,11 @@ export default function Review({
         </div>
       </header>
 
-      <AiEstimateCard estimate={report.aiEstimate} />
+      <AiEstimateCard
+        estimate={report.aiEstimate}
+        source={report.text}
+        printing={printing}
+      />
       {supplement}
 
       <section className={styles.summary} aria-label="검사 요약">
@@ -307,7 +313,8 @@ export default function Review({
       <div className={styles.limit}>
         <CircleHelp size={17} aria-hidden="true" />
         <span>
-          ‘검토할 문장’을 선택하면 반복 표현과 출처 표시 등 다시 읽어 볼 대목을 확인할 수 있습니다.
+          ‘검토할 문장’을 선택하면 반복 표현과 출처 표시 등 다시 읽어 볼 대목을
+          확인할 수 있습니다.
         </span>
       </div>
 
@@ -614,6 +621,13 @@ export default function Review({
                     </ul>
                   </div>
                 )}
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={() => onEditSentence(selected.id)}
+              >
+                <PencilLine size={15} aria-hidden /> 이 문장 수정하기
+              </button>
               <div className={styles.selectionNav}>
                 <button
                   type="button"

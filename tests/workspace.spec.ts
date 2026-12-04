@@ -332,3 +332,20 @@ test('실제 PDF 인쇄에서 제외·복원한 문장과 근거를 함께 만�
     statusFilters(page).getByRole('button', { name: /^검토할 문장/ }),
   ).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('제시한 문장을 원문에서 선택한 상태로 수정하고 다시 점검한다', async ({page}) => {
+  const target = '참여자의 74%가 빈 좌석을 찾기 어렵다고 답했다.';
+  const opening = '📝 현장에서는 도서관 입구와 책상 사이를 차례로 살펴보았다.';
+  const ending = '다음 관찰에서는 열람실을 두 곳 더 방문할 계획이다.';
+  await editor(page).fill([opening, target, ending].join('\n\n'));
+  await submit(page).click();
+  await sourcePanel(page).getByRole('button', {name:/번 문장,.*74%/}).click();
+  await sentenceDetails(page).getByRole('button',{name:'이 문장 수정하기'}).click();
+  await expect(editor(page)).toBeFocused();
+  expect(await editor(page).evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(target);
+  const corrected = '응답자 100명 중 74명이 좌석을 찾기 어렵다고 답했다(교내 설문, 2025).';
+  await page.keyboard.insertText(corrected);
+  await expect(editor(page)).toHaveValue([opening, corrected, ending].join('\n\n'));
+  await submit(page).click();
+  await expect(page.getByRole('heading', {name:'수정 전후 비교'})).toBeVisible();
+});

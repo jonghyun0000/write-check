@@ -1,6 +1,7 @@
 import {
   AI_ESTIMATE_VERSION,
   type AiEstimate,
+  type EstimateRange,
   type Report,
 } from '../lib/types.ts';
 
@@ -11,7 +12,7 @@ const MIN_HANGUL = 25;
 const HANGUL_SHARE = 0.4;
 
 type Passage = { start: number; end: number; sentenceEnds: number[] };
-type Unit = { text: string; chars: number };
+type Unit = { text: string; start: number; chars: number };
 type Classifier = (segments: string[]) => Promise<(boolean | null)[]>;
 
 // Keep original UTF-16 offsets. An exclusion always ends a passage so the two sides
@@ -99,7 +100,7 @@ function splitPassage(
         hangul >= MIN_HANGUL &&
         hangul >= HANGUL_SHARE * Array.from(normalized).length
       ) {
-        candidates.push({ text, chars: end - start });
+        candidates.push({ text, start: offsets[start], chars: end - start });
       }
     }
     start = end;
@@ -181,26 +182,46 @@ export async function estimateAi(
     }
     let analyzedChars = 0;
     let aiChars = 0;
-    let units = 0;
     let aiUnits = 0;
+    const ranges: EstimateRange[] = [];
     for (const [i, unit] of selected.entries()) {
-      if (flags[i] === null) continue;
-      units++;
+      const ai = flags[i];
+      if (ai === null) continue;
+      ranges.push({
+        start: unit.start,
+        end: unit.start + unit.text.length,
+        chars: unit.chars,
+        ai,
+      });
       analyzedChars += unit.chars;
-      if (flags[i]) {
+      if (ai) {
         aiChars += unit.chars;
         aiUnits++;
       }
     }
-    if (!units) return { ...base, status: 'insufficient' };
+    if (!ranges.length) return { ...base, status: 'insufficient' };
+    const candidateChars = candidates.reduce(
+      (total, unit) => total + unit.chars,
+      0,
+    );
+    const sampledChars = selected.reduce(
+      (total, unit) => total + unit.chars,
+      0,
+    );
     return {
       ...base,
       status: 'ready',
       percent: Math.round((100 * aiChars) / analyzedChars),
       aiChars,
       analyzedChars,
-      units,
+      units: ranges.length,
       aiUnits,
+      ranges,
+      coverage: {
+        shortOrNonKoreanChars: eligibleChars - candidateChars,
+        unsampledChars: candidateChars - sampledChars,
+        abstainedChars: sampledChars - analyzedChars,
+      },
     };
   } catch {
     return { ...base, status: 'unavailable' };

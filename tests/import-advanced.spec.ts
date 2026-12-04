@@ -39,3 +39,32 @@ test('스캔 PDF 거절 후 초안과 파일 교체 기능 유지', async ({ pag
   await page.getByRole('button', { name: '취소', exact: true }).click();
   await expect(page.getByRole('button', {name:'파일 선택'})).toBeVisible();
 });
+
+test('추출 취소·시간 초과 후에도 초안과 파일 재시도 경로를 보존한다', async ({ page }) => {
+  await page.goto('/basic/');
+  const draft = page.getByRole('textbox', {name: '본문', exact: true});
+  const file = page.getByLabel('본문을 가져올 문서');
+  const extract = page.getByRole('button', {name: '본문 추출하기'});
+  const text = '파일 추출 중에도 보존할 초안입니다.';
+  await draft.fill(text);
+  await page.clock.install();
+  let count = 0;
+  await page.route('**/api/import/', route => {
+    count++;
+    if (count === 3) return route.continue();
+  });
+  await file.setInputFiles(fixture('korean.docx'));
+  await extract.click();
+  await expect.poll(() => count).toBe(1);
+  await page.getByRole('button', {name:'취소', exact:true}).click();
+  await expect(draft).toHaveValue(text);
+  await file.setInputFiles(fixture('korean.docx'));
+  await extract.click();
+  await expect.poll(() => count).toBe(2);
+  await page.clock.fastForward(36_000);
+  await expect(page.getByRole('alert')).toContainText('파일 추출 응답이 늦어');
+  await expect(draft).toHaveValue(text);
+  await extract.click();
+  await expect(page.getByLabel('추출한 본문 미리보기')).toHaveValue(/[가-힣]/);
+  await expect(draft).toHaveValue(text);
+});

@@ -224,7 +224,7 @@ export async function postAdvanced(request: Request, config = credentials(), fet
     request.signal.throwIfAborted();
     if (includeReport || (context.retainContent && !context.skip)) report.aiEstimate = await estimateAi(report);
     request.signal.throwIfAborted();
-    const collection = await recordCheck(context, report, advanced);
+    const collection = await recordCheck({ ...context, fallbackCode: fallback?.code }, report, advanced);
     if (includeReport) return await reportResponse(request, { report, ...advanced, fallback, collection });
     return reply({ ...advanced, collection });
   } catch (error) {

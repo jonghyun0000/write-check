@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyze, defaultOptions } from '../src/lib/analysis.ts';
 import { AI_ESTIMATE_VERSION } from '../src/lib/types.ts';
+import { readEstimateRanges } from '../src/lib/estimate-evidence.ts';
 import { estimateAi } from '../src/server/ai-estimate.ts';
 
 const count = (text: string) => Array.from(text.replace(/\s/gu, '')).length;
@@ -20,6 +21,11 @@ test('uses a whole original paragraph, with code-point weights and a size-weight
   assert.deepEqual(result, {
     status:'ready', version:AI_ESTIMATE_VERSION, aiChars:count(second), analyzedChars:analyzed,
     eligibleChars:analyzed + count('짧은 표제'), units:2, aiUnits:1, percent:Math.round(100*count(second)/analyzed),
+    ranges: [
+      { start: 0, end: first.length, chars: count(first), ai: false },
+      { start: first.length + 2, end: first.length + 2 + second.length, chars: count(second), ai: true },
+    ],
+    coverage: {shortOrNonKoreanChars: count('짧은 표제'), unsampledChars: 0, abstainedChars: 0},
   });
 });
 
@@ -34,6 +40,7 @@ test('prevents complete and partial quote or reference leakage and preserves man
   });
   assert.equal(scoped.eligibleChars,count(left+right));
   assert.ok(scoped.status==='ready' && scoped.percent===0);
+  assert.deepEqual(scoped.ranges?.map(({start,end}) => text.slice(start,end)), [left, right]);
   const options = defaultOptions();
   options.includeParagraphs = [0];
   await estimateAi(analyze(text, options), async parts => {
@@ -90,6 +97,8 @@ test('samples at most 16 ordered, distinct units across the beginning, middle, a
   assert.ok(indexes.filter(i=>i<45).length>8);
   assert.ok(result.status==='ready' && result.analyzedChars===count(picked.join('')) && result.analyzedChars<result.eligibleChars);
   assert.equal(result.eligibleChars,count(lines.join('')));
+  assert.equal(result.coverage?.unsampledChars, result.eligibleChars - result.analyzedChars);
+  assert.deepEqual(result.ranges?.map(({start,end}) => lines.join('\n').slice(start,end)), picked);
   const before=picked;
   await estimateAi(localReport(lines.join('\n')),classification);
   assert.deepEqual(picked,before);
@@ -114,9 +123,27 @@ test('an abstained unit stays in eligible coverage but has no vote or weight', a
   assert.deepEqual(partial, {
     status: 'ready', percent: 100, units: 1, aiUnits: 1, aiChars: count(prose), analyzedChars: count(prose),
     eligibleChars: count(prose + other), version: AI_ESTIMATE_VERSION,
+    ranges: [{ start: 0, end: prose.length, chars: count(prose), ai: true }],
+    coverage: {shortOrNonKoreanChars: 0, unsampledChars: 0, abstainedChars: count(other)},
   });
   assert.deepEqual(await estimateAi(report, async () => [null, null]), {
     status: 'insufficient', eligibleChars: count(prose + other), version: AI_ESTIMATE_VERSION,
   });
   assert.equal((await estimateAi(report, async () => [null])).status, 'unavailable');
+});
+
+test('saved passage evidence accepts only ordered, in-bounds offsets, exact Unicode weights and matching classes', () => {
+  const source = '가😀 나다';
+  const totals = {units: 2, aiUnits: 1, analyzedChars: 4, aiChars: 2};
+  const ranges = [{start:0,end:3,chars:2,ai:false},{start:4,end:6,chars:2,ai:true}];
+  assert.deepEqual(readEstimateRanges(ranges.map(r => ({...r, internalText: 'must not be returned'})), source, totals), ranges);
+  for (const invalid of [
+    undefined,
+    [...ranges].reverse(),
+    [ranges[0], {...ranges[1],start:2}],
+    [{...ranges[0],end:2},ranges[1]],
+    [ranges[0],{...ranges[1],end:20}],
+    [ranges[0],{...ranges[1],ai:false}],
+    [ranges[0],{...ranges[1],chars:3}],
+  ]) assert.equal(readEstimateRanges(invalid, source, totals), undefined);
 });

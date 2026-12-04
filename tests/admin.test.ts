@@ -78,6 +78,8 @@ function setup(storedEstimate?: unknown) {
           inputs: [],
           genres: [],
           signals: [],
+          outcomes: [{ label: 'daily_limit', count: 1 }, { label: 'gpt', count: 1 }],
+          access_log: [{ event_id: id, opened_at: expires, raw: 'hidden from list' }],
           recent: [
             {
               id,
@@ -223,6 +225,8 @@ test('dashboard selects only consented metadata; detail, expiry and logout alway
   assert.match(dashboard.headers.get('cache-control')!, /no-store/);
   const body = await dashboard.json();
   assert.equal(body.stats.recent.length, 1);
+  assert.deepEqual(body.stats.outcomes, [{ label: 'daily_limit', count: 1 }, { label: 'gpt', count: 1 }]);
+  assert.deepEqual(body.stats.access_log.map(Object.keys), [['event_id', 'opened_at']]);
   assert.doesNotMatch(
     JSON.stringify(body),
     /hidden from list|not included in list|isolated-test|sb_publishable/,

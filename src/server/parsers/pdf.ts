@@ -1,5 +1,5 @@
 import { getDocumentProxy } from 'unpdf';
-import { DocumentError, invalid, oversized, protectedFile, TextOutput, type Extracted } from './limits.ts';
+import { DocumentError, invalid, oversized, TextOutput, type Extracted } from './limits.ts';
 
 export async function extractPdf(bytes: Buffer): Promise<Extracted> {
   if (!bytes.subarray(0,1024).includes('%PDF-')) invalid();
@@ -9,13 +9,13 @@ export async function extractPdf(bytes: Buffer): Promise<Extracted> {
     isOffscreenCanvasSupported: false, isImageDecoderSupported: false, maxImageSize: 1_000_000,
     stopAtErrors: true, enableXfa: false, verbosity: 0,
   }).catch(error => {
-    if (error?.name === 'PasswordException') protectedFile();
+    if (error?.name === 'PasswordException') throw new DocumentError(422, '이 PDF를 열려면 암호가 필요합니다. 문서 소유자에게 열람 가능한 사본을 요청해 주세요.');
     return invalid();
   });
   let emptyPages = 0, items = 0;
   try {
     const permissions = await pdf.getPermissions();
-    if (permissions && !permissions.has(16)) protectedFile(); // PDF permission bit 5 allows copying text.
+    if (permissions && !permissions.has(16)) throw new DocumentError(422, '이 PDF는 텍스트 복사를 제한해 본문을 추출할 수 없습니다. 문서 소유자에게 복사가 허용된 사본을 요청해 주세요.');
     if (pdf.numPages > 200) oversized();
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);

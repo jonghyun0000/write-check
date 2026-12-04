@@ -94,6 +94,7 @@ export default function Workspace({
   const [retryOptions, setRetryOptions] = useState<Options | null>(null);
   const active = useRef<AbortController | null>(null);
   const top = useRef<HTMLDivElement>(null);
+  const editorInput = useRef<HTMLTextAreaElement>(null);
   useEffect(
     () => () => {
       active.current?.abort();
@@ -133,12 +134,23 @@ export default function Workspace({
     setView('edit');
     focusWorkspace();
   }
-  function edit() {
+  function edit(sentenceId?: string) {
     cancelAnalysis();
     setRetain(false);
     setView('edit');
     setError('');
-    focusWorkspace();
+    const sentence = report?.sentences.find((item) => item.id === sentenceId);
+    if (!sentence || !report || text !== report.text) return focusWorkspace();
+    // A textarea normalizes CRLF from imported documents to a single LF.
+    const offset = (end: number) =>
+      text.slice(0, end).replace(/\r\n?/g, '\n').length;
+    requestAnimationFrame(() => {
+      const input = editorInput.current;
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(offset(sentence.start), offset(sentence.end));
+      input.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
   }
   function updateText(value: string) {
     cancelAnalysis();
@@ -376,7 +388,8 @@ export default function Workspace({
                     <AdvancedPanel
                       report={report}
                       outcome={advancedMemory.get(report)}
-                      onEdit={edit}
+                      onEdit={() => edit()}
+                      onEditSentence={edit}
                     />
                   ) : null
                 }
@@ -397,7 +410,8 @@ export default function Workspace({
                     </div>
                   ) : undefined
                 }
-                onEdit={edit}
+                onEdit={() => edit()}
+                onEditSentence={edit}
                 onClear={() => setHelp('clear')}
                 onOptionsChange={(opts) => submit(opts, true)}
               />
@@ -409,6 +423,7 @@ export default function Workspace({
                   receipt.deletionToken &&
                   !busy && <ReceiptPanel receipt={receipt} />}
                 <Editor
+                  inputRef={editorInput}
                   advanced={advanced}
                   recovering={recovering}
                   field={field}

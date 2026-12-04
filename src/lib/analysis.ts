@@ -8,7 +8,7 @@ import type {
 } from './types.ts';
 
 export const MAX_CHARS = 20_000;
-const VERSION = 'ko-style-1.0.0';
+const VERSION = 'ko-style-1.1.0';
 const REASONS: Record<Exclusion, string> = {
   quotes: '인용문',
   references: '참고문헌',
@@ -297,11 +297,66 @@ function evidenceTokens(text: string, range: Span): Word[] {
 }
 
 const SOURCE_SIGNAL =
-  /(?:조사|연구|통계|설문)\s*(?:결과|자료|에\s*(?:따르면|의하면))|(?<![\d.,])\d+(?:[.,]\d+)*\s*(?:%|퍼센트|배\s*(?:증가|감소|높|낮))/u;
+  /(?:조사|연구|통계|설문)\s*(?:결과|자료|에\s*(?:따르면|의하면))|(?<![\d.,])\d+(?:[.,]\d+)*\s*(?:[%％]|퍼센트|배\s*(?:증가|감소|높|낮))|(?<![\p{L}\p{N}])(?:\d{1,12}|[이삼사오육칠팔구십백천]{1,12})\s*분의\s*(?:\d{1,12}|[일이삼사오육칠팔구십]{1,12})/gu;
 const SOURCE_MARK =
-  /https?:\/\/|www\.|(?:doi\s*:\s*)?10\.\d{4,9}\/|출처\s*[:：]|[(（][^()（）\n]{0,65}(?:19|20)\d{2}[a-z]?[^()（）\n]{0,16}[)）]|\[\s*\d+(?:[-,\s]+\d+)*\s*\]/iu;
+  /https?:\/\/|www\.|(?:doi\s*:\s*)?10\.\d{4,9}\/|[(（][^()（）\n\0]{0,65}(?:19|20)\d{2}[a-z]?[^()（）\n\0]{0,16}[)）]|\[\s*\d+(?:[–—~,\s-]+\d+)*\s*\]/iu;
+const SOURCE_LABEL =
+  /(?:출처|자료(?:\s*출처)?|근거\s*자료|source)\s*[:：]\s*([^\n\0]+)/iu;
+const EMPTY_SOURCE =
+  /^(?:[.?!…)\]）]+$|미정|미기재|없음|불명|확인\s*(?:중|예정|필요)|추가\s*예정|작성\s*예정|TBD\b)/iu;
+const NAMED_ATTRIBUTION =
+  /(?:통계청|교육부|환경부|보건복지부|고용노동부|국토교통부|문화체육관광부|질병관리청|한국은행|[가-힣]{2,24}(?:연구원|연구소|개발원|진흥원|공단|공사|대학교|위원회|협회|청))[이가의은는]?\s*(?:[가-힣 A-Za-z\d·]{0,32}?(?:조사|통계|보고서|자료))?\s*(?:에\s*(?:따르면|의하면|의한)|에서\s*(?:조사|발표|공개)|에서\s*발표한)/u;
+// Only ask for absolute counts in population claims. Counts in an ordinary
+// narrative (e.g. measuring three samples) are not a citation cue.
+const POPULATION_SCOPE =
+  /전국|국내|우리나라|전\s*세계|전\s*국민|전체\s*(?:인구|가구|학생|응답자|조사\s*대상|참여자|대학|사업체|사업장)/u;
+const POPULATION_COUNT =
+  /(?<![\p{L}\p{N}.,])(?:\d+(?:[,.]\d+)*(?:\s*[백천만억조])?|수[십백천만억조]|(?=[일이삼사오육칠팔구십백천만억조]{0,15}[십백천만억조])[일이삼사오육칠팔구십백천만억조]{1,16})\s*(?:여\s*)?(?:명|가구|건|곳|개소|개교|개사|개국|개\s*(?:학교|대학|기관|업체|사업장|시설))/u;
+const ASSIGNED_RATE =
+  /^\s*(?:(?:으?로|에|를)\s*)?(?:각각\s*)?(?:(?:설정|고정|조절|조정|유지|제한|배분|배정|가정|희석)(?!되|된|될|돼|됐)|맞추|맞췄|맞춘)/u;
 const CLAUSE_BOUNDARY =
   /[;；]|(?<!\s)\s+(?:반면(?:에)?|한편|하지만|그러나|또한)(?=[,\s])|[,，]\s*(?=(?:반면|한편|하지만|그러나|또한|다른\s|별도|다음\s|두\s?번째))/gu;
+
+function explicitSource(value: string): boolean {
+  const label = SOURCE_LABEL.exec(value);
+  return (
+    !!label &&
+    !EMPTY_SOURCE.test(label[1].trim()) &&
+    /[\p{L}\p{N}]/u.test(label[1])
+  );
+}
+
+function followingSource(text: string, end: number): boolean {
+  // A source line can wrap once, but a new block or a bibliography cannot
+  // silently explain an earlier claim. Strip only the one permitted break.
+  const next = text
+    .slice(end, end + 240)
+    .replace(/^[ \t]*(?:(?:\r\n|[\r\n\u2028\u2029])[ \t]*)?/u, '')
+    .split(/[\r\n\u2028\u2029]/u, 1)[0];
+  if (/^(?:출처|자료(?:\s*출처)?|근거\s*자료|source)\s*[:：]/iu.test(next))
+    return explicitSource(next);
+  const suffix =
+    /^(?:[(（][^()（）\n]{1,80}[)）]|\[[\d\s,–—~-]+\])(?=\s*(?:$|[.!?。！？]))/u.exec(
+      next,
+    );
+  return !!suffix && SOURCE_MARK.test(suffix[0]);
+}
+
+function claimCue(clause: string): string | undefined {
+  for (const match of clause.matchAll(SOURCE_SIGNAL)) {
+    const tail = clause.slice(match.index + match[0].length);
+    if (/(?:[%％]|퍼센트)$/u.test(match[0]) && ASSIGNED_RATE.test(tail))
+      continue;
+    if (
+      /(?:결과|자료)$/u.test(match[0]) &&
+      /^(?:를|의)?\s*(?:정리|수집|분류|입력|준비|코딩|작성|첨부)/u.test(tail)
+    )
+      continue;
+    return match[0];
+  }
+  if (POPULATION_SCOPE.test(clause)) return POPULATION_COUNT.exec(clause)?.[0];
+  return undefined;
+}
 
 function uncitedSignal(
   sentence: Sentence,
@@ -317,9 +372,20 @@ function uncitedSignal(
     cursor = part.end;
   }
   const readable = pieces.join('');
-  for (const clause of readable.split(CLAUSE_BOUNDARY)) {
-    const cue = SOURCE_SIGNAL.exec(clause)?.[0];
-    if (cue && !SOURCE_MARK.test(clause)) return cue;
+  const clauses = readable.split(CLAUSE_BOUNDARY);
+  for (const [index, clause] of clauses.entries()) {
+    if (
+      SOURCE_MARK.test(clause) ||
+      explicitSource(clause) ||
+      NAMED_ATTRIBUTION.test(clause)
+    )
+      continue;
+    const cue = claimCue(clause);
+    if (
+      cue &&
+      (index < clauses.length - 1 || !followingSource(text, sentence.end))
+    )
+      return cue;
   }
   return undefined;
 }
@@ -363,7 +429,7 @@ function localFindings(
       kind: 'source',
       title: '출처 확인',
       reason:
-        '통계나 연구를 가리키는 표현과 같은 절에서 인용 표식을 찾지 못했습니다.',
+        '수치나 연구를 가리키는 구절에서 출처를 확인해 보세요. 같은 절의 인용 표식과 바로 뒤의 출처 표기를 살폈습니다.',
       suggestion:
         '직접 조사한 값이면 조사 방법을, 인용한 값이면 참고 자료가 어디에 표시됐는지 확인해 보세요.',
       evidence: source,

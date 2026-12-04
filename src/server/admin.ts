@@ -15,7 +15,8 @@ import {
   readRequestBytes,
 } from './request-input.ts';
 import { DocumentError } from './parsers/limits.ts';
-import type { Report } from '../lib/types.ts';
+import type { Report, EstimateCoverage } from '../lib/types.ts';
+import { readEstimateRanges } from '../lib/estimate-evidence.ts';
 
 const derive = promisify(scrypt);
 const COOKIE = 'wc_admin_session';
@@ -61,6 +62,8 @@ export interface AdminStats {
   inputs: Breakdown[];
   signals: Breakdown[];
   hours: { hour: number; count: number }[];
+  outcomes: Breakdown[];
+  access_log: { event_id: string; opened_at: string }[];
   recent: Recent[];
 }
 export interface AdminDetail {
@@ -387,6 +390,9 @@ function safeStats(record: unknown): AdminStats {
   )
     throw unavailable();
   if (!Array.isArray(record.recent)) throw unavailable();
+  const accesses = record.access_log ?? [];
+  if (!Array.isArray(accesses) || accesses.some(a => !isRecord(a) || !string(a.event_id) ||
+      !UUID.test(a.event_id) || !string(a.opened_at) || !Number.isFinite(Date.parse(a.opened_at)))) throw unavailable();
   const recent: Recent[] = [];
   for (const row of record.recent) {
     if (!isRecord(row) || row.retain_consent !== true) continue;
@@ -443,6 +449,8 @@ function safeStats(record: unknown): AdminStats {
     genres: breakdown(record.genres),
     inputs: breakdown(record.inputs),
     signals: breakdown(record.signals),
+    outcomes: breakdown(record.outcomes ?? []),
+    access_log: accesses.slice(0, 25).map(a => ({event_id: a.event_id, opened_at: a.opened_at})),
     recent: recent.slice(0, 25),
   };
 }
@@ -468,7 +476,7 @@ export async function adminDashboard(request: Request, deps = services) {
   }
 }
 
-function storedEstimate(value: unknown): Report['aiEstimate'] {
+function storedEstimate(value: unknown, source: string): Report['aiEstimate'] {
   if (!isRecord(value) || !string(value.version) || !num(value.eligibleChars))
     return undefined;
   const { status, version, eligibleChars } = value;
@@ -492,7 +500,18 @@ function storedEstimate(value: unknown): Report['aiEstimate'] {
     aiUnits > units
   )
     return undefined;
+  const ranges = readEstimateRanges(value.ranges, source, { analyzedChars, aiChars, units, aiUnits });
+  let coverage: EstimateCoverage | undefined;
+  if (isRecord(value.coverage)) {
+    const { shortOrNonKoreanChars, unsampledChars, abstainedChars } = value.coverage;
+    if (num(shortOrNonKoreanChars) && num(unsampledChars) && num(abstainedChars) &&
+        shortOrNonKoreanChars + unsampledChars + abstainedChars === eligibleChars - analyzedChars) {
+      coverage = { shortOrNonKoreanChars, unsampledChars, abstainedChars };
+    }
+  }
   return {
+    ...(ranges && { ranges }),
+    ...(coverage && { coverage }),
     status,
     version,
     eligibleChars,
@@ -576,7 +595,7 @@ export async function adminDetail(
       id,
       text: detail.text,
       expires_at: detail.expires_at,
-      aiEstimate: storedEstimate(detail.report.basic.aiEstimate),
+      aiEstimate: storedEstimate(detail.report.basic.aiEstimate, detail.text),
       observations,
     } satisfies AdminDetail);
   } catch (error) {

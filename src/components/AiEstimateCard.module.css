@@ -112,4 +112,129 @@
   }
 }
 
-.experimental {font-size:.72rem;font-weight:600;color:#566783;vertical-align:middle;margin-left:.25rem}
+.experimental {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #566783;
+  vertical-align: middle;
+  margin-left: 0.25rem;
+}
+
+.card .single {
+  margin-top: 0.6rem;
+  border-left: 3px solid #a67822;
+  padding-left: 0.6rem;
+  color: #60450f;
+  font-weight: 650;
+}
+.card .validation {
+  font-size: 0.81rem;
+}
+.evidence,
+.history {
+  grid-column: 1 / -1;
+}
+.evidence {
+  border-top: 1px solid #c5d5e9;
+  padding-top: 0.35rem;
+}
+.card .toggle {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #20489e;
+  padding: 0.4rem 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.toggle:focus-visible {
+  outline: 3px solid #315cbb;
+  outline-offset: 2px;
+}
+.coverage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.7rem;
+  margin: 0.25rem 0 0.8rem;
+  padding: 0.7rem 1rem;
+  background: #fff;
+  border: 1px solid #d7e1ef;
+  border-radius: 7px;
+  font-size: 0.85rem;
+}
+.coverage dd {
+  font-weight: 650;
+  margin: 0.2rem 0 0;
+}
+.passages {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.passages li {
+  border-top: 1px solid #d7e1ef;
+  padding: 0.75rem 0;
+}
+.passages li:first-child {
+  border-top: 0;
+}
+.rangeLabel {
+  display: flex;
+  gap: 0.3rem 0.65rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 0.83rem;
+  color: #475b70;
+}
+.rangeLabel .flagged {
+  color: #71470f;
+}
+.passages blockquote {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  margin: 0.2rem 0 0;
+  color: #1b324d;
+}
+.card .legend,
+.card .history {
+  font-size: 0.82rem;
+}
+@media print {
+  .card {
+    break-inside: auto;
+  }
+  .card .toggle {
+    display: none;
+  }
+  .evidence {
+    margin-top: 5pt;
+  }
+  .evidence h3 {
+    margin: 3pt 0;
+    font-size: 10pt;
+  }
+  .coverage {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 4pt 0;
+    padding: 3pt;
+  }
+  .passages li {
+    break-inside: avoid;
+    padding: 3pt 0;
+  }
+  .passages blockquote {
+    font-size: 9pt;
+  }
+}

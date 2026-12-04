@@ -24,7 +24,8 @@ test('RPCs receive server-created counts; only a fresh explicit consent yields a
   process.env.WRITE_CHECK_COLLECTION_ENABLED='true';
   const recorded = {recorded:true,saved:false,created:true,expires_at:null};
   const plain = await recordCheck(parseCollection(input),report,undefined,async (name,args)=>{
-    assert.equal(name,'write_check_record');
+    assert.equal(name,'write_check_record_outcome');
+    assert.equal(args.p_outcome,'basic');
     assert.equal(args.p_report,null); assert.equal(args.p_delete_hash,null);
     assert.equal(args.p_sentences,2); assert.equal(args.p_review,1);
     assert.equal((args.p_signals as {source:number}).source,1);

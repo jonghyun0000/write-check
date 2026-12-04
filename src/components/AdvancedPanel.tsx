@@ -55,10 +55,12 @@ export default function AdvancedPanel({
   report,
   outcome,
   onEdit,
+  onEditSentence,
 }: {
   report: Report;
   outcome?: AdvancedOutcome;
   onEdit: () => void;
+  onEditSentence: (id: string) => void;
 }) {
   if (!outcome || 'fallback' in outcome) {
     return (
@@ -103,6 +105,13 @@ export default function AdvancedPanel({
               <blockquote>{note.evidence}</blockquote>
               <p>{note.reason}</p>
               <p className={styles.suggestion}>{note.suggestion}</p>
+              <button
+                type="button"
+                className={styles.secondary}
+                onClick={() => onEditSentence(note.sentenceId)}
+              >
+                {numbers.get(note.sentenceId)}번 문장 수정하기
+              </button>
             </article>
           ))
         ) : (

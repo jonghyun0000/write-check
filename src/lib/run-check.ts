@@ -204,7 +204,7 @@ export async function runCheck(
       onFallback();
     }
   }
-  const data = await post('/api/check/', payload, signal, 65_000);
+  const data = await post('/api/check/', fallback ? { ...payload, recoveringGpt: true } : payload, signal, 65_000);
   if (!matches(data.report, text, options))
     throw new ConnectionError(
       '이번 글과 일치하는 결과를 받지 못했습니다. 다시 점검해 주세요.',

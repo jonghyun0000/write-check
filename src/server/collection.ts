@@ -16,6 +16,8 @@ export interface CollectionRequest {
   retainContent: boolean;
   deletionToken?: string;
   skip?: boolean;
+  // Assigned by the route after validation; never take an arbitrary reason from a submission.
+  fallbackCode?: string;
 }
 export interface CollectionReceipt {
   statistics: 'recorded' | 'skipped' | 'unavailable';
@@ -83,7 +85,8 @@ export async function recordCheck(meta: CollectionRequest, report: Report, advan
   else for (const sentence of report.sentences) for (const finding of sentence.findings) signals[finding.kind]++;
   const deletionToken = meta.retainContent ? (meta.deletionToken ?? randomBytes(32).toString('base64url')) : undefined;
   try {
-    const result = await call('write_check_record', {
+    const result = await call('write_check_record_outcome', {
+      p_outcome: advanced ? 'gpt' : meta.fallbackCode ?? 'basic',
       p_id: meta.requestId, p_mode: advanced ? 'gpt' : 'basic', p_field: meta.field, p_purpose: meta.purpose, p_genre: report.options.genre,
       p_input: meta.inputMethod, p_sentences: advanced ? advanced.reviewedIds.length : report.counts.total,
       p_review: advanced ? advanced.notes.length : report.counts.review, p_signals: signals,

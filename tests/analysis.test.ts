@@ -248,6 +248,54 @@ test('a citation in a separate contrasting clause does not hide an uncited numer
   );
 });
 
+test('method settings stay clear while separate claims, passive observations and population counts get their own evidence', () => {
+  const cases: [string, string | undefined][] = [
+    ['장치의 출력을 40%로 고정했다.', undefined],
+    ['첫 실험에서는 혼합액을 10%로 희석한 뒤 배관을 씻었다.', undefined],
+    ['설문 자료를 정리했다.', undefined],
+    ['장치 출력을 40%로 조절했고 응답자의 28%가 소음을 호소했다.', '28%'],
+    ['재등록률은 지난 두 학기 동안 70%로 유지됐다.', '70%'],
+    ['전국에서 음식점 이천 곳이 문을 닫았다.', '이천 곳'],
+    ['국내에서 작년 한 해에 12만 가구가 이사했다.', '12만 가구'],
+    ['마을 주변 서점 세 곳에 들러 진열 순서를 기록했다.', undefined],
+    ['응답자의 3분의 2가 야간 개장을 원했다.', '3분의 2'],
+  ];
+  for (const [text, expected] of cases) {
+    const found = inspect(text)
+      .sentences.flatMap((s) => s.findings)
+      .find((f) => f.kind === 'source');
+    assert.equal(found?.evidence, expected, text);
+  }
+});
+
+test('a specifically attributed statistic or immediately appended source qualifies only the corresponding claim', () => {
+  const cases: [string, (string | undefined)[]][] = [
+    ['한국은행의 보고서에 따르면 응답 비율은 46%였다.', [undefined]],
+    ['어떤 연구에 따르면 만족도가 46%에 이른다.', ['연구에 따르면']],
+    [
+      '통행자의 26%가 이 길을 택했다.\r\n자료 출처: 현장 조사 대장, 표 3.',
+      [undefined, undefined],
+    ],
+    ['참여자의 42%가 응답했다. [2–5].', [undefined, undefined]],
+    [
+      '선호 비율이 21%였다.\n\n출처: 별개 문단에서 소개할 자료.',
+      ['21%', undefined],
+    ],
+    ['비율은 22%였다. 출처: 확인 예정.', ['22%', undefined]],
+    ['비율은 22%였다. “출처: 다른 팀 자료”', ['22%', undefined]],
+    [
+      '오전은 17%였다; 반면 오후는 32%였다. 출처: 오후 관찰 기록.',
+      ['17%', undefined],
+    ],
+  ];
+  for (const [text, expected] of cases) {
+    const found = inspect(text).sentences.map(
+      (s) => s.findings.find((f) => f.kind === 'source')?.evidence,
+    );
+    assert.deepEqual(found, expected, text);
+  }
+});
+
 test('quote particles, outer stops, nested punctuation, and English apostrophes', () => {
   const { sentences } = inspect(
     "그는 “늘었다.”는 설명을 들었다. “끝났다!”. 다음이다. 학생들은 students’ reports와 don’t를 읽었다. 그의 students' notes와 students' books를 비교했다.",

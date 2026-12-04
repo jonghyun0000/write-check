@@ -195,7 +195,7 @@ test('a combined check records only the completed mode and archives its displaye
   });
   const records: Record<string, unknown>[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    assert.equal(url, 'https://db.example.test/rest/v1/rpc/write_check_record');
+    assert.equal(url, 'https://db.example.test/rest/v1/rpc/write_check_record_outcome');
     records.push(JSON.parse(String(init.body)));
     return Response.json({ recorded: true, created: true, saved: true, expires_at: '2027-01-01T00:00:00Z' });
   });
@@ -210,6 +210,7 @@ test('a combined check records only the completed mode and archives its displaye
     const matches = records.filter(r => r.p_id === requestId);
     assert.equal(matches.length, 1);
     assert.equal(matches[0].p_mode, mode);
+    assert.equal(matches[0].p_outcome, mode === 'gpt' ? 'gpt' : 'provider_error');
     assert.equal(data.collection.retention, 'saved');
     assert.equal(data.collection.deletionToken, input.collection.deletionToken);
     assert.doesNotMatch(JSON.stringify(records), /X{43}/);

@@ -45,6 +45,21 @@ const translated: Record<string, string> = {
   endings: '문장 종결',
   flow: '문단 흐름',
 };
+const completionNames: Record<string, string> = {
+  gpt: 'GPT 분석 완료',
+  basic: '기본 점검 요청',
+  legacy_basic: '요청 방식 미기록',
+  daily_limit: '일일 무료 한도',
+  provider_limit: '모델 제공자 한도',
+  timeout: 'GPT 응답 시간 초과',
+  provider_error: '모델 연결 오류',
+  transport: '브라우저에서 GPT 응답 수신 실패',
+  invalid_response: 'GPT 응답 검증 실패',
+  no_excerpt: '전송 가능 문장 없음',
+  unconfigured: 'GPT 설정 미완료',
+  quota_unavailable: '한도 확인 실패',
+  access_denied: '접근 코드 불일치',
+};
 const signalName = (key: string) =>
   key === 'gpt' ? 'GPT 관찰' : (translated[key] ?? key);
 const name = (key: string) => translated[key] ?? key;
@@ -184,7 +199,7 @@ function Detail({
           <p className={styles.sub}>
             보관 기한 {fmtTime(data.expires_at)} · 한국 시간
           </p>
-          <AiEstimateCard estimate={data.aiEstimate} />
+          <AiEstimateCard estimate={data.aiEstimate} source={data.text} />
           <h3>학생이 보관에 동의한 원문</h3>
           <div className={styles.raw}>{data.text}</div>
           <h3>검사에서 표시한 근거</h3>
@@ -316,6 +331,13 @@ export default function AdminWorkspace() {
       setBusy(false);
     }
   }
+  const outcomes = stats?.outcomes ?? [];
+  const accesses = stats?.access_log ?? [];
+  const fallbacks = outcomes.filter(
+    (row) => !['gpt', 'basic', 'legacy_basic'].includes(row.label),
+  );
+  const switched = fallbacks.reduce((total, row) => total + row.count, 0);
+  const requested = (stats?.gpt ?? 0) + switched;
   const input = (title: string, rows: Breakdown[]) => (
     <Distribution title={title} rows={rows} />
   );
@@ -410,7 +432,9 @@ export default function AdminWorkspace() {
                 </small>
                 <h1>검사 이용 현황</h1>
                 <p>
-                  선택한 기간에 기록된 검사를 한국 시간 기준으로 집계합니다.
+                  한국 시간 기준 검사 건수이며 같은 학생의 반복 검사도 각각
+                  집계합니다. 분야와 목적은 학생이 직접 선택한 항목이며,
+                  미선택은 해당 정보를 알 수 없다는 뜻입니다.
                 </p>
               </div>
               <div className={styles.tools}>
@@ -511,6 +535,26 @@ export default function AdminWorkspace() {
                   })}
                 </div>
               </section>
+              <section className={styles.card}>
+                <h3>GPT 요청과 자동 전환</h3>
+                <p>
+                  확인된 GPT 요청 {counts.format(requested)}건 중{' '}
+                  {counts.format(stats.gpt)}건 완료 · {counts.format(switched)}
+                  건 기본 점검으로 전환
+                </p>
+                <p className={styles.sub}>
+                  원인 집계 도입 전의 기본 결과는 요청 방식 미기록으로
+                  표시합니다. 집계에는 결과를 반환하고 기록한 검사만 포함합니다.
+                </p>
+                <ul className={styles.patterns}>
+                  {outcomes.map((row) => (
+                    <li key={row.label}>
+                      <span>{completionNames[row.label] ?? '기타'}</span>
+                      <b>{counts.format(row.count)}건</b>
+                    </li>
+                  ))}
+                </ul>
+              </section>
               {input('분야별 이용', stats.fields)}
               {input('문서 유형', stats.genres)}
               {input('검사 목적', stats.purposes)}
@@ -554,6 +598,37 @@ export default function AdminWorkspace() {
                 </p>
               </section>
             </div>
+            <section className={styles.recent}>
+              <h2>보관 결과 열람 이력</h2>
+              <p>
+                관리자에게 보관 결과를 제공한 시각과 검사 ID를 30일간
+                기록합니다. 선택한 기간의 최근 25건입니다.
+              </p>
+              {accesses.length ? (
+                <div className={styles.scrollX}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>열람 시각 (한국 시간)</th>
+                        <th>검사 ID</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {accesses.map((a, i) => (
+                        <tr key={a.event_id + a.opened_at + i}>
+                          <td>{fmtTime(a.opened_at)}</td>
+                          <td>{a.event_id}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className={styles.empty}>
+                  이 기간에 기록된 열람이 없습니다.
+                </p>
+              )}
+            </section>
             <section className={styles.recent}>
               <h2>
                 <FileText size={20} />
@@ -632,7 +707,10 @@ export default function AdminWorkspace() {
         <Detail
           key={detail}
           id={detail}
-          onClose={() => setDetail('')}
+          onClose={() => {
+            setDetail('');
+            setRevision((r) => r + 1);
+          }}
           onUnauthorized={() =>
             resetSession('로그인 시간이 끝났습니다. 다시 로그인해 주세요.')
           }

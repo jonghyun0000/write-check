@@ -34,6 +34,7 @@ import { ArchiveChoice } from './CollectionControls';
 import styles from './Editor.module.css';
 
 interface EditorProps {
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
   advanced: boolean;
   recovering: boolean;
   purpose: Purpose;
@@ -64,6 +65,7 @@ const exclusions: { key: Exclusion; label: string }[] = [
 const formatCount = new Intl.NumberFormat('ko-KR');
 
 export default function Editor({
+  inputRef,
   advanced,
   recovering,
   text,
@@ -104,7 +106,6 @@ export default function Editor({
       .catch(() => {});
     return () => controller.abort();
   }, [advanced]);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [showEmptyError, setShowEmptyError] = useState(false);
   const characters = useMemo(() => countCharacters(text), [text]);
   const overLimit = characters > MAX_CHARS;
