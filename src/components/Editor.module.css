@@ -1,0 +1,372 @@
+.editor {
+  min-width: 0;
+  width: 100%;
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid #d9e3ec;
+  border-radius: 20px;
+  background: white;
+  color: var(--ink, #132c47);
+  box-shadow: 0 5px 18px rgb(24 48 77 / 4%);
+}
+
+.editor,
+.editor * {
+  box-sizing: border-box;
+}
+.editor :is(button, select, textarea, input) {
+  font: inherit;
+}
+.editor :is(button, select, label[for]) {
+  -webkit-tap-highlight-color: transparent;
+}
+.editor button,
+.editor select,
+.details summary,
+.choices label {
+  cursor: pointer;
+}
+.editor :is(button, select, summary, input):focus-visible {
+  outline: 3px solid #4776e8;
+  outline-offset: 3px;
+}
+.editor button:disabled,
+.editor select:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 23px 28px 19px;
+  border-bottom: 1px solid #e7edf3;
+}
+.title,
+.example,
+.clear,
+.submit,
+.privacy,
+.summaryTitle,
+.summaryState {
+  display: inline-flex;
+  align-items: center;
+}
+.title {
+  gap: 12px;
+  margin: 0;
+  color: var(--ink, #132c47);
+  font-weight: 750;
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  line-height: 1.3;
+  letter-spacing: -0.045em;
+}
+.titleIcon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 11px;
+  background: #eaf0ff;
+  color: var(--blue, #2254da);
+}
+.editor .example {
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #d9e4f3;
+  border-radius: 8px;
+  color: #294d88;
+  background: #f8faff;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.example:hover:enabled {
+  border-color: #aebfe1;
+  background: #eef3ff;
+}
+
+.content {
+  display: grid;
+  gap: 19px;
+  padding: 22px 28px 26px;
+}
+.genreRow,
+.inputHeading,
+.actions,
+.details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.genreRow {
+  justify-content: flex-start;
+  gap: 13px;
+}
+.fieldLabel {
+  color: #243b52;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.selectWrap {
+  position: relative;
+  color: #324b65;
+}
+.selectWrap select {
+  appearance: none;
+  min-height: 38px;
+  min-width: 124px;
+  padding: 6px 33px 6px 12px;
+  border: 1px solid #d5dfe9;
+  border-radius: 8px;
+  color: #233e59;
+  background: white;
+  font-size: 0.875rem;
+}
+.selectWrap svg {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.textGroup {
+  min-width: 0;
+}
+.inputHeading {
+  min-height: 24px;
+  margin-bottom: 7px;
+}
+.editor .clear {
+  min-height: 26px;
+  gap: 5px;
+  padding: 0 1px;
+  border: 0;
+  color: #577089;
+  background: transparent;
+  font-size: 0.81rem;
+}
+.clear:hover:enabled {
+  text-decoration: underline;
+}
+.writingArea {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border: 1px solid #bccddf;
+  border-radius: 11px;
+  background: #fcfdff;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.writingArea:focus-within {
+  border-color: var(--blue, #2254da);
+  box-shadow: 0 0 0 3px #e7edff;
+}
+.writingArea.invalid {
+  border-color: #a44535;
+}
+.writingArea textarea {
+  display: block;
+  width: 100%;
+  min-height: 213px;
+  resize: vertical;
+  padding: 15px 16px 4px;
+  border: 0;
+  border-radius: 11px 11px 0 0;
+  outline: 0;
+  color: var(--ink, #132c47);
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+.writingArea textarea::placeholder {
+  color: #677b91;
+  opacity: 1;
+}
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px 10px;
+  padding: 7px 14px 11px;
+  color: #5a6f83;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.counts strong {
+  color: #304a65;
+}
+.counts span + span {
+  border-left: 1px solid #d2dce6;
+  padding-left: 10px;
+}
+.error {
+  margin: 8px 0 0;
+  color: #9c302a;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.details {
+  min-width: 0;
+  border: 1px solid #dde6ef;
+  border-radius: 9px;
+  background: #f8fafd;
+}
+.details summary {
+  gap: 10px;
+  min-height: 43px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  list-style: none;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.summaryTitle {
+  gap: 8px;
+  color: #334b64;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.summaryState {
+  gap: 7px;
+  color: #586e84;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.details[open] .summaryState svg {
+  transform: rotate(180deg);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  min-width: 0;
+  margin: 0 13px;
+  padding: 6px 0 9px;
+  border: 0;
+  border-top: 1px solid #dce5ef;
+}
+.choices label {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  color: #334b64;
+  font-size: 0.875rem;
+}
+.choices input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--blue, #2254da);
+}
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.actions {
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+.privacy {
+  gap: 6px;
+  margin: 0;
+  color: #526980;
+  font-size: 0.81rem;
+  line-height: 1.5;
+}
+.privacy svg {
+  flex-shrink: 0;
+}
+.editor .submit {
+  min-height: 46px;
+  justify-content: center;
+  gap: 9px;
+  margin-left: auto;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: white;
+  background: var(--blue, #2254da);
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+.submit:hover:enabled {
+  background: #1745b8;
+}
+.loader {
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    animation: none;
+  }
+  .writingArea {
+    transition: none;
+  }
+}
+@media (max-width: 640px) {
+  .header {
+    padding: 16px;
+    gap: 8px;
+  }
+  .content {
+    padding: 16px;
+    gap: 16px;
+  }
+  .title {
+    gap: 8px;
+  }
+  .titleIcon {
+    width: 35px;
+    height: 35px;
+  }
+  .writingArea textarea {
+    min-height: 188px;
+    padding: 12px;
+  }
+  .editor .submit {
+    min-height: 46px;
+  }
+}
+@media (max-width: 420px) {
+  .editor {
+    border-radius: 15px;
+  }
+  .editor .example {
+    padding: 6px 8px;
+  }
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .editor .submit {
+    width: 100%;
+    margin: 0;
+  }
+  .privacy {
+    justify-content: center;
+  }
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
