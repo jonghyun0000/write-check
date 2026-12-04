@@ -12,7 +12,10 @@ test('워드 문서를 미리 보고 적용한 뒤 실제 서버에서 문장 �
   page.on('request', (r) => {
     if (new URL(r.url()).pathname === '/api/import/') imports.push(r.headers()['x-document-extension']);
   });
-  await page.getByLabel('본문을 가져올 문서').setInputFiles(fixture('korean.docx'));
+  await expect(page.getByRole('button', {name:'입력 지우기'})).toBeVisible();
+  const chosen = page.waitForEvent('filechooser');
+  await page.getByRole('button', {name:'파일 선택',exact:true}).click();
+  await (await chosen).setFiles(fixture('korean.docx'));
   expect(imports).toEqual([]);
   await page.getByRole('button', {name:'본문 추출하기'}).click();
   await expect(page.getByLabel('추출한 본문 미리보기')).toHaveValue(/[가-힣]/);
@@ -76,6 +79,8 @@ test('기본과 고급 화면을 오갈 때 작성 중인 글과 검사 결과 �
   const results = page.getByRole('heading', { name: '검사 결과', exact: true });
   await expect(results).toBeVisible();
   await page.getByRole('link', {name:'기본 점검',exact:true}).click();
+  await expect(page).toHaveURL(new URL('/', page.url()).href);
+  await expect(page.getByRole('link', {name:'기본 점검',exact:true})).toHaveAttribute('aria-current','page');
   await expect(results).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', {name:'GPT 심화 설명',exact:true})).toBeVisible();
