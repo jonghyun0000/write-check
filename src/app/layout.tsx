@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { WorkspaceSession } from '../components/WorkspaceSession';
+import SplashTransition from '../components/SplashTransition';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -41,7 +42,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <noscript>
           문장 점검을 사용하려면 브라우저에서 자바스크립트를 켜 주세요.
         </noscript>
-        <WorkspaceSession>{children}</WorkspaceSession>
+        <SplashTransition>
+          <WorkspaceSession>{children}</WorkspaceSession>
+        </SplashTransition>
       </body>
     </html>
   );
