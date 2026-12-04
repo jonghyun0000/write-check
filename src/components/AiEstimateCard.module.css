@@ -111,3 +111,5 @@
     font-size: 9pt;
   }
 }
+
+.experimental {font-size:.72rem;font-weight:600;color:#566783;vertical-align:middle;margin-left:.25rem}

@@ -35,7 +35,9 @@ export default function AiEstimateCard({
       <div>
         <div className={styles.title}>
           <ScanText size={20} aria-hidden="true" />
-          <h2>AI 사용률 추정</h2>
+          <h2>
+            AI 사용률 추정 <small className={styles.experimental}>실험</small>
+          </h2>
         </div>
         {ready ? (
           <>
@@ -80,11 +82,21 @@ export default function AiEstimateCard({
           <p className={styles.calculation}>{pending.detail}</p>
         )}
         <p className={styles.limit}>
-          모델은 글의 특징을 분류합니다. 이 결과만으로 실제 AI 사용 여부나
+          대학생 과제에서의 정확도는 검증되지 않았습니다. 사람 글도 표시될 수
+          있고 0%여도 AI가 쓴 구간을 놓쳤을 수 있습니다. 실제 AI 사용 여부나
           기여도, 표절 여부를 판단할 수 없습니다.
         </p>
         {estimate && (
-          <p className={styles.version}>모델 버전 {estimate.version}</p>
+          <p className={styles.version}>
+            모델 버전 {estimate.version} ·{' '}
+            <a
+              href="https://github.com/jonghyun0000/write-check/blob/main/docs/ai-model/README.ko.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              검증 결과와 한계
+            </a>
+          </p>
         )}
       </div>
     </section>

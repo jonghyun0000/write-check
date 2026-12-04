@@ -1,4 +1,8 @@
-import { AI_ESTIMATE_VERSION, type AiEstimate, type Report } from '../lib/types.ts';
+import {
+  AI_ESTIMATE_VERSION,
+  type AiEstimate,
+  type Report,
+} from '../lib/types.ts';
 
 const MAX_UNITS = 16;
 const MAX_CHARS = 230;
@@ -27,7 +31,8 @@ function passages(report: Report): Passage[] {
   }
 
   for (const s of report.sentences) {
-    if (s.paragraph !== previousParagraph || s.status === 'excluded') block = undefined;
+    if (s.paragraph !== previousParagraph || s.status === 'excluded')
+      block = undefined;
     previousParagraph = s.paragraph;
     if (s.status === 'excluded') continue;
     let cursor = s.start;
@@ -44,7 +49,11 @@ function passages(report: Report): Passage[] {
 
 // Count non-whitespace code points, retaining original offsets to preserve punctuation,
 // spacing, and supplementary-plane characters when reconstructing each model input.
-function splitPassage(source: string, passage: Passage, candidates: Unit[]): number {
+function splitPassage(
+  source: string,
+  passage: Passage,
+  candidates: Unit[],
+): number {
   const offsets: number[] = [];
   const sentenceStops = new Set(passage.sentenceEnds);
   const sentenceBreaks = new Set<number>();
@@ -67,10 +76,18 @@ function splitPassage(source: string, passage: Passage, candidates: Unit[]): num
       // actual sentence or word boundary while retaining room for all other units.
       const unitsLeft = Math.ceil((size - start) / MAX_CHARS);
       const target = start + Math.round((size - start) / unitsLeft);
-      const low = Math.max(start + MIN_CHARS, size - (unitsLeft - 1) * MAX_CHARS);
-      const high = Math.min(start + MAX_CHARS, size - (unitsLeft - 1) * MIN_CHARS);
-      end = closestBreak(sentenceBreaks, target, low, high) ??
-        closestBreak(wordBreaks, target, low, high) ?? target;
+      const low = Math.max(
+        start + MIN_CHARS,
+        size - (unitsLeft - 1) * MAX_CHARS,
+      );
+      const high = Math.min(
+        start + MAX_CHARS,
+        size - (unitsLeft - 1) * MIN_CHARS,
+      );
+      end =
+        closestBreak(sentenceBreaks, target, low, high) ??
+        closestBreak(wordBreaks, target, low, high) ??
+        target;
     }
     const text = source.slice(offsets[start], offsets[end]).trimEnd();
     if (end - start >= MIN_CHARS) {
@@ -78,8 +95,11 @@ function splitPassage(source: string, passage: Passage, candidates: Unit[]): num
       // retain the original code points even for canonically decomposed Hangul.
       const normalized = text.normalize('NFC').replace(/\s/gu, '');
       const hangul = normalized.match(/[가-힣]/gu)?.length ?? 0;
-      if (hangul >= MIN_HANGUL && hangul >= HANGUL_SHARE * Array.from(normalized).length) {
-        candidates.push({text, chars: end - start});
+      if (
+        hangul >= MIN_HANGUL &&
+        hangul >= HANGUL_SHARE * Array.from(normalized).length
+      ) {
+        candidates.push({ text, chars: end - start });
       }
     }
     start = end;
@@ -87,10 +107,21 @@ function splitPassage(source: string, passage: Passage, candidates: Unit[]): num
   return size;
 }
 
-function closestBreak(breaks: Set<number>, target: number, low: number, high: number) {
-  for (let delta = 0; target + delta <= high || target - delta >= low; delta++) {
-    if (target + delta <= high && breaks.has(target + delta)) return target + delta;
-    if (target - delta >= low && breaks.has(target - delta)) return target - delta;
+function closestBreak(
+  breaks: Set<number>,
+  target: number,
+  low: number,
+  high: number,
+) {
+  for (
+    let delta = 0;
+    target + delta <= high || target - delta >= low;
+    delta++
+  ) {
+    if (target + delta <= high && breaks.has(target + delta))
+      return target + delta;
+    if (target - delta >= low && breaks.has(target - delta))
+      return target - delta;
   }
   return undefined;
 }
@@ -98,7 +129,7 @@ function closestBreak(breaks: Set<number>, target: number, low: number, high: nu
 function sample(units: Unit[]): Unit[] {
   if (units.length <= MAX_UNITS) return units;
   let chars = 0;
-  const midpoints = units.map(unit => {
+  const midpoints = units.map((unit) => {
     const midpoint = chars + unit.chars / 2;
     chars += unit.chars;
     return midpoint;
@@ -111,7 +142,12 @@ function sample(units: Unit[]): Unit[] {
     const target = first + (slot / (MAX_UNITS - 1)) * distance;
     const latest = units.length - (MAX_UNITS - slot);
     let index = previous + 1;
-    while (index < latest && Math.abs(midpoints[index + 1] - target) < Math.abs(midpoints[index] - target)) index++;
+    while (
+      index < latest &&
+      Math.abs(midpoints[index + 1] - target) <
+        Math.abs(midpoints[index] - target)
+    )
+      index++;
     selected.push(units[index]);
     previous = index;
   }
@@ -119,18 +155,29 @@ function sample(units: Unit[]): Unit[] {
   return selected;
 }
 
-export async function estimateAi(report: Report, infer?: Classifier): Promise<AiEstimate> {
+export async function estimateAi(
+  report: Report,
+  infer?: Classifier,
+): Promise<AiEstimate> {
   const candidates: Unit[] = [];
   let eligibleChars = 0;
-  for (const passage of passages(report)) eligibleChars += splitPassage(report.text, passage, candidates);
-  const base = {version: AI_ESTIMATE_VERSION, eligibleChars};
-  if (!candidates.length) return {...base, status:'insufficient'};
+  for (const passage of passages(report))
+    eligibleChars += splitPassage(report.text, passage, candidates);
+  const base = { version: AI_ESTIMATE_VERSION, eligibleChars };
+  if (!candidates.length) return { ...base, status: 'insufficient' };
   const selected = sample(candidates);
   try {
-    const classify = infer ?? (await import('./ai-inference.ts')).classifySegments;
-    const flags = await classify(selected.map(unit => unit.text));
-    if (!Array.isArray(flags) || flags.length !== selected.length || selected.some((_, i) => flags[i] !== null && typeof flags[i] !== 'boolean')) {
-      return {...base, status:'unavailable'};
+    const classify =
+      infer ?? (await import('./ai-inference.ts')).classifySegments;
+    const flags = await classify(selected.map((unit) => unit.text));
+    if (
+      !Array.isArray(flags) ||
+      flags.length !== selected.length ||
+      selected.some(
+        (_, i) => flags[i] !== null && typeof flags[i] !== 'boolean',
+      )
+    ) {
+      return { ...base, status: 'unavailable' };
     }
     let analyzedChars = 0;
     let aiChars = 0;
@@ -147,10 +194,15 @@ export async function estimateAi(report: Report, infer?: Classifier): Promise<Ai
     }
     if (!units) return { ...base, status: 'insufficient' };
     return {
-      ...base, status: 'ready', percent: Math.round(100 * aiChars / analyzedChars),
-      aiChars, analyzedChars, units, aiUnits,
+      ...base,
+      status: 'ready',
+      percent: Math.round((100 * aiChars) / analyzedChars),
+      aiChars,
+      analyzedChars,
+      units,
+      aiUnits,
     };
   } catch {
-    return {...base, status:'unavailable'};
+    return { ...base, status: 'unavailable' };
   }
 }
