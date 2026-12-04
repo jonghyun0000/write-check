@@ -16,10 +16,24 @@ type Props = {
   reference: string;
   onReferenceChange: (value: string) => void;
   standalone?: boolean;
+  onInvalidDraft?: () => void;
   onEditPassage?: (start: number, end: number) => void;
 };
 
 const format = (value: number) => value.toLocaleString('ko-KR');
+
+const percent = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
+
+function formatCoverage(result: ReturnType<typeof compareReference>) {
+  if (result.matchedCharacters > 0 && result.coveragePercent < 0.1)
+    return '0.1% 미만';
+  if (
+    result.matchedCharacters < result.comparedCharacters &&
+    result.coveragePercent > 99.9
+  )
+    return '99.9% 초과';
+  return percent.format(result.coveragePercent) + '%';
+}
 
 function Excerpt({
   text,
@@ -59,6 +73,7 @@ export default function ReferenceComparison({
   reference,
   onReferenceChange,
   standalone = false,
+  onInvalidDraft,
   onEditPassage,
 }: Props) {
   const id = useId();
@@ -129,6 +144,7 @@ export default function ReferenceComparison({
     const invalid = invalidInput();
     if (invalid) {
       if (invalid.field === 'reference') input.current?.focus();
+      else onInvalidDraft?.();
       return;
     }
     setRun({ draft, reference, result: compareReference(draft, reference) });
@@ -179,7 +195,14 @@ export default function ReferenceComparison({
         className={styles.body}
       >
         <div className={styles.labelRow}>
-          <label htmlFor={id + '-reference'}>비교할 참고자료</label>
+          {standalone ? (
+            <h2>
+              <BookOpenText size={19} aria-hidden="true" />
+              <label htmlFor={id + '-reference'}>비교할 참고자료</label>
+            </h2>
+          ) : (
+            <label htmlFor={id + '-reference'}>비교할 참고자료</label>
+          )}
           <span>
             {format(referenceLength)} / {limit}자
           </span>
@@ -205,6 +228,7 @@ export default function ReferenceComparison({
           }
           aria-invalid={issue?.field === 'reference' || undefined}
           autoComplete="off"
+          autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
           rows={4}
@@ -238,7 +262,7 @@ export default function ReferenceComparison({
           <section className={styles.results} aria-label="참고자료 대조 결과">
             <div role="status" aria-atomic="true" className={styles.measure}>
               <h3>내 자료와 겹치는 글자</h3>
-              <strong>{format(result.coveragePercent)}%</strong>
+              <strong>{formatCoverage(result)}</strong>
               <p>
                 과제의 글자·숫자 {format(result.comparedCharacters)}자 중{' '}
                 {format(result.matchedCharacters)}자 일치

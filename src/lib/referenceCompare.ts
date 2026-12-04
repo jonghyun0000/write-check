@@ -32,9 +32,15 @@ function composesHangul(previous: string, next: string): boolean {
   if (previous.length !== 1) return false;
   const left = previous.charCodeAt(0);
   const right = next.charCodeAt(0);
-  if (right >= 0x1161 && right <= 0x1175) return left >= 0x1100 && left <= 0x1112;
-  return right >= 0x11a8 && right <= 0x11c2 &&
-    left >= 0xac00 && left <= 0xd7a3 && (left - 0xac00) % 28 === 0;
+  if (right >= 0x1161 && right <= 0x1175)
+    return left >= 0x1100 && left <= 0x1112;
+  return (
+    right >= 0x11a8 &&
+    right <= 0x11c2 &&
+    left >= 0xac00 &&
+    left <= 0xd7a3 &&
+    (left - 0xac00) % 28 === 0
+  );
 }
 
 function* comparableUnits(text: string): Iterable<Unit> {
@@ -42,7 +48,10 @@ function* comparableUnits(text: string): Iterable<Unit> {
   const displayControls = /\p{Default_Ignorable_Code_Point}/gu;
   let previous: Unit | undefined;
   for (const match of text.matchAll(characters)) {
-    const key = match[0].replace(displayControls, '').normalize('NFC').toLowerCase();
+    const key = match[0]
+      .replace(displayControls, '')
+      .normalize('NFC')
+      .toLowerCase();
     if (!key || !/[\p{L}\p{N}]/u.test(key)) continue;
     const end = match.index + match[0].length;
     if (previous?.end === match.index && composesHangul(previous.key, key)) {
@@ -64,8 +73,13 @@ export function countReferenceCharacters(text: string): number {
 
 function checkSize(text: string) {
   if (text.length <= REFERENCE_MAX_CHARS) return;
-  if (text.length > 2 * REFERENCE_MAX_CHARS || [...text].length > REFERENCE_MAX_CHARS) {
-    throw new RangeError('과제와 대조 자료는 각각 20,000자까지 비교할 수 있어요.');
+  if (
+    text.length > 2 * REFERENCE_MAX_CHARS ||
+    [...text].length > REFERENCE_MAX_CHARS
+  ) {
+    throw new RangeError(
+      '과제와 대조 자료는 각각 20,000자까지 비교할 수 있어요.',
+    );
   }
 }
 
@@ -120,7 +134,10 @@ function indexReference(reference: Unit[]): SuffixState[] {
   return states;
 }
 
-export function compareReference(draft: string, reference: string): ReferenceComparison {
+export function compareReference(
+  draft: string,
+  reference: string,
+): ReferenceComparison {
   checkSize(draft);
   checkSize(reference);
   const body = Array.from(comparableUnits(draft));
@@ -178,7 +195,10 @@ export function compareReference(draft: string, reference: string): ReferenceCom
     }
   }
   // At the 20,000-character limit a single character is 0.005 percentage points.
-  result.coveragePercent = Math.round(100_000 * result.matchedCharacters / result.comparedCharacters) / 1000;
+  result.coveragePercent =
+    Math.round(
+      (100_000 * result.matchedCharacters) / result.comparedCharacters,
+    ) / 1000;
   result.truncated = result.matchCount > result.matches.length;
   return result;
 }

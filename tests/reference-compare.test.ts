@@ -16,7 +16,10 @@ test('NFC, Hangul Jamo, Latin case, spacing and punctuation preserve both origin
   assert.equal(result.matches.length, 1);
   const [match] = result.matches;
   assert.equal(draft.slice(match.draftStart, match.draftEnd), draftPassage);
-  assert.equal(source.slice(match.referenceStart, match.referenceEnd), sourcePassage);
+  assert.equal(
+    source.slice(match.referenceStart, match.referenceEnd),
+    sourcePassage,
+  );
   assert.equal(match.matchedCharacters, 16);
   assert.equal(result.matchedCharacters, 16);
   assert.equal(result.comparedCharacters, 20);
@@ -29,14 +32,26 @@ test('only letters and numbers count and the minimum is inclusive', () => {
   assert.equal(countReferenceCharacters(enough), REFERENCE_MIN_MATCH);
   assert.equal(countReferenceCharacters('✨“ ! 𐐀1가각한\n글🧑🏿‍🎓'), 6);
   const short = enough.slice(1);
-  for (const [a, b] of [[short, enough], [enough, short], ['', enough], [enough, '🔎;'], ['✨', '🌿']]) {
+  for (const [a, b] of [
+    [short, enough],
+    [enough, short],
+    ['', enough],
+    [enough, '🔎;'],
+    ['✨', '🌿'],
+  ]) {
     const result = compareReference(a, b);
     assert.equal(result.coveragePercent, 0);
     assert.deepEqual(result.matches, []);
     assert.equal(result.truncated, false);
   }
-  assert.equal(compareReference('“' + enough + '”', enough).coveragePercent, 100);
-  const mismatch = compareReference(enough, enough.slice(0, 5) + '헙' + enough.slice(6));
+  assert.equal(
+    compareReference('“' + enough + '”', enough).coveragePercent,
+    100,
+  );
+  const mismatch = compareReference(
+    enough,
+    enough.slice(0, 5) + '헙' + enough.slice(6),
+  );
   assert.equal(mismatch.matchCount, 0);
 });
 
@@ -51,8 +66,16 @@ test('copy/paste display controls preserve the original offsets and meaningful a
     const [m] = result.matches;
     assert.equal(draft.slice(m.draftStart, m.draftEnd), passage);
     assert.equal(source.slice(m.referenceStart, m.referenceEnd), source);
-    assert.equal(compareReference('abcde' + mark + '\u0301fghijkl', 'abcdéfghijkl').coveragePercent, 100);
-    assert.equal(compareReference('abcde' + mark + '\u0301fghijkl', 'abcdefghijkl').matchCount, 0);
+    assert.equal(
+      compareReference('abcde' + mark + '\u0301fghijkl', 'abcdéfghijkl')
+        .coveragePercent,
+      100,
+    );
+    assert.equal(
+      compareReference('abcde' + mark + '\u0301fghijkl', 'abcdefghijkl')
+        .matchCount,
+      0,
+    );
   }
 });
 
@@ -73,11 +96,15 @@ test('overlapping source fragments have separate evidence and the coverage count
   const draft = 'ABCDEFGHIJKLMNOPQR';
   const source = 'ABCDEFGHIJKLM💬거울GHIJKLMNOPQR';
   const result = compareReference(draft, source);
-  assert.deepEqual(result.matches.map(m => draft.slice(m.draftStart, m.draftEnd)), [
-    'ABCDEFGHIJKLM', 'GHIJKLMNOPQR',
-  ]);
+  assert.deepEqual(
+    result.matches.map((m) => draft.slice(m.draftStart, m.draftEnd)),
+    ['ABCDEFGHIJKLM', 'GHIJKLMNOPQR'],
+  );
   for (const m of result.matches) {
-    assert.equal(draft.slice(m.draftStart, m.draftEnd), source.slice(m.referenceStart, m.referenceEnd));
+    assert.equal(
+      draft.slice(m.draftStart, m.draftEnd),
+      source.slice(m.referenceStart, m.referenceEnd),
+    );
   }
   assert.equal(result.matchedCharacters, 18);
   assert.equal(result.coveragePercent, 100);
@@ -98,22 +125,37 @@ test('full-length repeated text has bounded evidence and exact complete coverage
   const draft = '가'.repeat(REFERENCE_MAX_CHARS);
   const result = compareReference(draft, '가'.repeat(REFERENCE_MIN_MATCH));
   assert.equal(result.matches.length, 30);
-  assert.equal(result.matchCount, REFERENCE_MAX_CHARS - REFERENCE_MIN_MATCH + 1);
+  assert.equal(
+    result.matchCount,
+    REFERENCE_MAX_CHARS - REFERENCE_MIN_MATCH + 1,
+  );
   assert.equal(result.matchedCharacters, REFERENCE_MAX_CHARS);
   assert.equal(result.truncated, true);
   const identical = compareReference(draft, draft);
   assert.equal(identical.matchCount, 1);
   assert.equal(identical.matches[0].draftEnd, REFERENCE_MAX_CHARS);
   assert.equal(identical.coveragePercent, 100);
-  assert.equal(compareReference('𐐀'.repeat(REFERENCE_MAX_CHARS), '').comparedCharacters, REFERENCE_MAX_CHARS);
-  assert.throws(() => compareReference('가'.repeat(REFERENCE_MAX_CHARS + 1), draft), RangeError);
-  assert.throws(() => compareReference(draft, '𐐀'.repeat(REFERENCE_MAX_CHARS + 1)), RangeError);
+  assert.equal(
+    compareReference('𐐀'.repeat(REFERENCE_MAX_CHARS), '').comparedCharacters,
+    REFERENCE_MAX_CHARS,
+  );
+  assert.throws(
+    () => compareReference('가'.repeat(REFERENCE_MAX_CHARS + 1), draft),
+    RangeError,
+  );
+  assert.throws(
+    () => compareReference(draft, '𐐀'.repeat(REFERENCE_MAX_CHARS + 1)),
+    RangeError,
+  );
 });
 
 test('small matches and single-character gaps do not round to zero or full coverage', () => {
   const draft = '가'.repeat(19_988) + '나'.repeat(12);
   assert.equal(compareReference(draft, '나'.repeat(12)).coveragePercent, 0.06);
-  assert.equal(compareReference(draft, draft.slice(0, -1)).coveragePercent, 99.995);
+  assert.equal(
+    compareReference(draft, draft.slice(0, -1)).coveragePercent,
+    99.995,
+  );
 });
 
 test('deterministic overlapping and reordered fragments agree with a direct search oracle', () => {
@@ -123,7 +165,10 @@ test('deterministic overlapping and reordered fragments agree with a direct sear
     return seed % max;
   };
   for (let i = 0; i < 150; i++) {
-    const source = Array.from({ length: 70 }, () => '가을하늘누리바다'[random(7)]).join('');
+    const source = Array.from(
+      { length: 70 },
+      () => '가을하늘누리바다'[random(7)],
+    ).join('');
     let draft = '';
     for (let j = 0; j < 6; j++) {
       const start = random(50);
@@ -141,7 +186,10 @@ test('deterministic overlapping and reordered fragments agree with a direct sear
     assert.equal(result.truncated, false);
     const evidenced = Array<boolean>(draft.length).fill(false);
     for (const m of result.matches) {
-      assert.equal(draft.slice(m.draftStart, m.draftEnd), source.slice(m.referenceStart, m.referenceEnd));
+      assert.equal(
+        draft.slice(m.draftStart, m.draftEnd),
+        source.slice(m.referenceStart, m.referenceEnd),
+      );
       assert.equal(m.draftEnd - m.draftStart, m.matchedCharacters);
       evidenced.fill(true, m.draftStart, m.draftEnd);
     }

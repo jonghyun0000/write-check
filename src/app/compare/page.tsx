@@ -13,12 +13,16 @@ export const metadata: Metadata = {
 export default function ComparePage() {
   return (
     <>
-      <a className="skip-link" href="#comparison">자료 대조로 건너뛰기</a>
+      <a className="skip-link" href="#comparison">
+        자료 대조로 건너뛰기
+      </a>
       <ToolHeader current="compare" />
       <main id="comparison" className={'wrap stage ' + styles.stage}>
         <header className={'hero ' + styles.hero}>
           <p className="hero-context">가입 없이 무료 · 기기 안에서 대조</p>
-          <h1>과제와 <em>참고자료 대조</em></h1>
+          <h1>
+            과제와 <em>참고자료 대조</em>
+          </h1>
           <p className="hero-description">
             내 과제와 강의자료에서 같은 구절을 찾아 인용 표시를 확인하세요.
             입력한 두 글은 이 화면에서만 사용하며, 새로고침하면 지워집니다.

@@ -111,7 +111,8 @@ export default function Workspace({
     setRetain(false);
     setView('edit');
     setError('');
-    const selection = passage ?? report?.sentences.find((item) => item.id === sentenceId);
+    const selection =
+      passage ?? report?.sentences.find((item) => item.id === sentenceId);
     if (!selection || !report || text !== report.text) return focusWorkspace();
     // A textarea normalizes CRLF from imported documents to a single LF.
     const offset = (end: number) =>

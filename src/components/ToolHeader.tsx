@@ -20,7 +20,9 @@ export default function ToolHeader({
         <Link className="brand-link" href="/" aria-label="WRITE CHECK 홈">
           <span className="wordmark">
             <img alt="" src="/mark.svg" width="33" height="33" />
-            <b>WRITE<span>CHECK</span></b>
+            <b>
+              WRITE<span>CHECK</span>
+            </b>
           </span>
         </Link>
         <nav aria-label="주 메뉴">

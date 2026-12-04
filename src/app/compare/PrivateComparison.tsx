@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { BookOpen, FilePenLine } from 'lucide-react';
 import ReferenceComparison from '../../components/ReferenceComparison';
+import { useWorkspaceSession } from '../../components/WorkspaceSession';
 import { countCharacters } from '../../lib/analysis';
 import { REFERENCE_MAX_CHARS } from '../../lib/referenceCompare';
 import styles from './compare.module.css';
@@ -13,6 +14,7 @@ const exampleReference =
   '열람실 관찰 기록\n점심시간에는 창가 좌석부터 빠르게 채워졌다. 오후에는 안쪽 책상에도 학생들이 자리를 잡았다.';
 
 export default function PrivateComparison() {
+  const { text: workspaceDraft } = useWorkspaceSession();
   const [draft, setDraft] = useState('');
   const [reference, setReference] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
@@ -34,9 +36,32 @@ export default function PrivateComparison() {
         <div className={styles.sheetHeader}>
           <h2>
             <FilePenLine size={19} aria-hidden="true" />
-            <label id="draft-label" htmlFor="private-draft">내 과제 본문</label>
+            <label id="draft-label" htmlFor="private-draft">
+              내 과제 본문
+            </label>
           </h2>
-          {!draft && !reference && (
+          {!draft && workspaceDraft && (
+            <button
+              type="button"
+              className={styles.example}
+              onClick={() => {
+                if (
+                  workspaceDraft.length > REFERENCE_MAX_CHARS * 2 ||
+                  countCharacters(workspaceDraft) > REFERENCE_MAX_CHARS
+                ) {
+                  setRejected(true);
+                  input.current?.focus();
+                  return;
+                }
+                setRejected(false);
+                setDraft(workspaceDraft);
+                input.current?.focus();
+              }}
+            >
+              검사 화면의 과제 복사
+            </button>
+          )}
+          {!draft && !reference && !workspaceDraft && (
             <button
               type="button"
               className={styles.example}
@@ -67,6 +92,7 @@ export default function PrivateComparison() {
           }}
           placeholder="내가 쓴 과제 본문을 붙여넣으세요."
           spellCheck={false}
+          autoCapitalize="off"
           autoCorrect="off"
           autoComplete="off"
           aria-describedby="private-draft-size"
@@ -74,7 +100,8 @@ export default function PrivateComparison() {
         />
         {rejected && (
           <p role="alert" className={styles.pasteError}>
-            한 번에 입력할 수 있는 분량을 넘었습니다. {limit}자 이내로 나누어 붙여넣으세요.
+            한 번에 입력할 수 있는 분량을 넘었습니다. {limit}자 이내로 나누어
+            붙여넣으세요.
           </p>
         )}
         <p id="private-draft-size" className={styles.count}>
@@ -88,6 +115,7 @@ export default function PrivateComparison() {
         reference={reference}
         onReferenceChange={setReference}
         onEditPassage={editPassage}
+        onInvalidDraft={() => input.current?.focus()}
         standalone
       />
     </div>
