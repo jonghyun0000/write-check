@@ -62,7 +62,7 @@ test('추출 취소·시간 초과 후에도 초안과 파일 재시도 경로�
   await extract.click();
   await expect.poll(() => count).toBe(2);
   await page.clock.fastForward(36_000);
-  await expect(page.getByRole('alert')).toContainText('파일 추출 응답이 늦어');
+  await expect(page.getByRole('region', { name: '파일에서 본문 가져오기' }).getByRole('alert')).toContainText('파일 추출 응답이 늦어');
   await expect(draft).toHaveValue(text);
   await extract.click();
   await expect(page.getByLabel('추출한 본문 미리보기')).toHaveValue(/[가-힣]/);

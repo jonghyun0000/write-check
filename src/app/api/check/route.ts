@@ -26,6 +26,6 @@ export async function POST(request: Request) {
     const report = analyze(data.text, options);
     report.aiEstimate = await estimateAi(report);
     const collection = await recordCheck(context, report);
-    return await reportResponse(request, { report, collection });
+    return reportResponse({ report, collection });
   } catch (e) { return inputError(e); }
 }

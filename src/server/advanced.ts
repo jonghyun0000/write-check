@@ -225,7 +225,7 @@ export async function postAdvanced(request: Request, config = credentials(), fet
     if (includeReport || (context.retainContent && !context.skip)) report.aiEstimate = await estimateAi(report);
     request.signal.throwIfAborted();
     const collection = await recordCheck({ ...context, fallbackCode: fallback?.code }, report, advanced);
-    if (includeReport) return await reportResponse(request, { report, ...advanced, fallback, collection });
+    if (includeReport) return reportResponse({ report, ...advanced, fallback, collection });
     return reply({ ...advanced, collection });
   } catch (error) {
     const failure = error instanceof ServiceError ? error : error instanceof DocumentError ? new ServiceError(error.status, 'invalid_input', error.message) : new ServiceError(500, 'analysis_error', '고급 분석을 완료하지 못했습니다.');

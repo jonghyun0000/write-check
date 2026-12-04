@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { gunzipSync } from 'node:zlib';
 import { POST as check } from '../src/app/api/check/route.ts';
 import { POST as upload } from '../src/app/api/import/route.ts';
 import { analyze, defaultOptions } from '../src/lib/analysis.ts';
@@ -49,18 +48,18 @@ test('check rejects malformed encodings, wrong types, bad flags, and overlength 
   await expectError(await check(json({text,options},{'content-encoding':'gzip'})),415);
 });
 
-test('large reports negotiate gzip and round trip with the original schema',async () => {
-  const text='한다.'.repeat(6_666), options=defaultOptions(), data={text,options};
-  const gzip = await check(json(data,{'accept-encoding':'br, gzip'}));
-  assert.equal(gzip.status,200);
-  assert.equal(gzip.headers.get('content-encoding'),'gzip');
-  assert.equal(gzip.headers.get('vary'),'Accept-Encoding');
-  const report = JSON.parse(gunzipSync(Buffer.from(await gzip.arrayBuffer())).toString()).report;
-  assert.equal(report.sentences.length,6_666);
-  assert.equal(report.text,text);
-  const plain = await check(json(data,{'accept-encoding':'*, gzip;q=0'}));
-  assert.equal(plain.headers.get('content-encoding'),null);
-  assert.deepEqual((await plain.json()).report.counts,report.counts);
+test('large reports stream a single layer of UTF-8 JSON for every edge compression preference',async () => {
+  const text = '한다.'.repeat(6_666);
+  const data = {text, options:defaultOptions(), collection:{skip:true}};
+  for (const encoding of ['br, gzip','gzip','identity']) {
+    const response = await check(json(data, {'accept-encoding':encoding}));
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('content-encoding'),null);
+    assert.match(response.headers.get('cache-control')!, /private.*no-store/u);
+    const {report} = await response.json();
+    assert.equal(report.text,text);
+    assert.equal(report.sentences.length,6_666);
+  }
 });
 
 test('import accepts file bytes with extension only and returns private Korean preview',async () => {
