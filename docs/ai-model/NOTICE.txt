@@ -1,0 +1,9 @@
+WRITE CHECK — Korean AI-style classifier conversion
+Fine-tuned model: hyun5ooo/deberta-v3-base-korean-ai-detect
+https://huggingface.co/hyun5ooo/deberta-v3-base-korean-ai-detect/tree/f90625c80a6fb50cbb85fc4308114c8413aef66a
+Tokenizer and base model: team-lucid/deberta-v3-base-korean
+https://huggingface.co/team-lucid/deberta-v3-base-korean/tree/47a3b00828c5dc2b8b080c6738ef7a58ebd419d5
+Both model cards declare the Apache License, version 2.0. See LICENSE.
+Conversion changes: exported PyTorch sequence classifier to ONNX opset 17 and
+quantized linear and embedding weights to 8 bits with ONNX Runtime.
+Tokenizer artifacts and upstream model cards are unmodified.
