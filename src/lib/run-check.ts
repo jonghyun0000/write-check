@@ -22,6 +22,7 @@ type Note = {
   evidence: string;
   reason: string;
   suggestion: string;
+  rewrite?: string;
 };
 export type Explanation = {
   notes: Note[];

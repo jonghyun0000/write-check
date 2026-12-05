@@ -4,10 +4,18 @@ import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { FileUp, LoaderCircle, Upload, X } from 'lucide-react';
 import styles from './FileImport.module.css';
 
-import type { FileMethod } from '../lib/collection-ui';
+import {
+  readDocumentFile,
+  type FileContents,
+  type SelectedDocument,
+  type SourceDocument,
+} from '../lib/document-input';
 
 interface FileImportProps {
-  onImport: (text: string, method: FileMethod) => void;
+  selected: SelectedDocument | null;
+  onSelect: (value: SelectedDocument | null) => void;
+  onImport: (document: SourceDocument) => void;
+  onPreviewPending: (value: boolean) => void;
   disabled: boolean;
   hasDraft: boolean;
 }
@@ -17,6 +25,9 @@ const maxBytes = 4_000_000;
 
 export default function FileImport({
   onImport,
+  selected,
+  onSelect,
+  onPreviewPending,
   disabled,
   hasDraft,
 }: FileImportProps) {
@@ -24,11 +35,8 @@ export default function FileImport({
   const input = useRef<HTMLInputElement>(null);
   const chooseButton = useRef<HTMLButtonElement>(null);
   const active = useRef<AbortController | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<{
-    text: string;
-    warnings: string[];
-  } | null>(null);
+  const file = selected?.file ?? null;
+  const preview = selected?.preview;
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -51,11 +59,15 @@ export default function FileImport({
     dragDepth.current = 0;
   }, [disabled]);
 
+  useEffect(() => {
+    onPreviewPending(pending);
+    return () => onPreviewPending(false);
+  }, [pending, onPreviewPending]);
+
   function reset() {
     active.current?.abort();
     active.current = null;
-    setFile(null);
-    setPreview(null);
+    onSelect(null);
     setPending(false);
     setError('');
     setApplied(false);
@@ -79,7 +91,7 @@ export default function FileImport({
       );
     if (selected.size > maxBytes)
       return setError('4 MB(4,000,000바이트) 이하의 문서를 선택해 주세요.');
-    setFile(selected);
+    onSelect({ file: selected });
   }
 
   function onDrop(event: DragEvent<HTMLElement>) {
@@ -92,39 +104,15 @@ export default function FileImport({
   async function extract() {
     if (!file || disabled || active.current) return;
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 35_000);
     active.current = controller;
     setPending(true);
     setError('');
     try {
-      const response = await fetch('/api/import/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/octet-stream',
-          'x-document-extension': file.name.split('.').pop()!.toLowerCase(),
-        },
-        body: file,
-        signal: controller.signal,
-        cache: 'no-store',
-      });
-      const data = await response.json().catch(() => null);
-      if (controller !== active.current) return;
-      if (!response.ok)
-        throw new Error(
-          typeof data?.error === 'string'
-            ? data.error
-            : '본문을 추출하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-        );
-      if (typeof data?.text !== 'string' || !data.text.trim())
-        throw new Error(
-          '읽을 수 있는 본문이 없습니다. 원문을 복사해 직접 입력할 수 있습니다.',
-        );
-      setPreview({
-        text: data.text,
-        warnings: Array.isArray(data.warnings)
-          ? data.warnings.filter((w: unknown) => typeof w === 'string')
-          : [],
-      });
+      const contents: FileContents = await readDocumentFile(
+        file,
+        controller.signal,
+      );
+      if (controller === active.current) onSelect({ file, preview: contents });
     } catch (cause) {
       if (controller === active.current)
         setError(
@@ -137,7 +125,6 @@ export default function FileImport({
                 : '문서를 처리할 수 없습니다.',
         );
     } finally {
-      window.clearTimeout(timer);
       if (controller === active.current) {
         active.current = null;
         setPending(false);
@@ -201,8 +188,10 @@ export default function FileImport({
           </div>
           {!preview && (
             <p>
-              ‘본문 추출하기’를 누르면 파일 내용 전체를 WRITE CHECK의 Vercel
-              서버로 전송합니다.
+              선택한 파일을 바로 검사하거나 먼저 본문을 미리 볼 수 있습니다.
+              실행하면 파일을 WRITE CHECK 서버로 보냅니다.
+              {hasDraft &&
+                ' 파일 검사를 마치면 이 파일의 본문이 현재 초안을 대체합니다.'}
             </p>
           )}
           {preview && (
@@ -244,10 +233,7 @@ export default function FileImport({
                 className={styles.primary}
                 disabled={disabled}
                 onClick={() => {
-                  onImport(
-                    preview.text,
-                    file.name.split('.').pop()!.toLowerCase() as FileMethod,
-                  );
+                  onImport({ file, ...preview });
                   reset();
                   setApplied(true);
                   chooseButton.current?.focus();
@@ -258,7 +244,7 @@ export default function FileImport({
             ) : (
               <button
                 type="button"
-                className={styles.primary}
+                className={styles.secondary}
                 disabled={disabled || pending}
                 onClick={extract}
               >

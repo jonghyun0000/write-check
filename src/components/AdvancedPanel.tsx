@@ -6,6 +6,8 @@ import { analyze, countCharacters, MAX_CHARS } from '../lib/analysis';
 import { advancedScope } from '../server/advanced-scope';
 import type { Options, Report } from '../lib/types';
 import type { AdvancedOutcome } from '../lib/run-check';
+import { validRewrite, type RewriteActions } from '../lib/rewrites';
+import { RewriteProposal } from './SentenceRewrites';
 import styles from './AdvancedPanel.module.css';
 
 export function TransferPreview({
@@ -56,7 +58,9 @@ export default function AdvancedPanel({
   outcome,
   onEdit,
   onEditSentence,
-}: {
+  onApplyRewrite,
+  appliedRewrites,
+}: RewriteActions & {
   report: Report;
   outcome?: AdvancedOutcome;
   onEdit: () => void;
@@ -80,8 +84,14 @@ export default function AdvancedPanel({
     );
   }
   const { explanation } = outcome;
-  const numbers = new Map(
-    report.sentences.map((sentence, index) => [sentence.id, index + 1]),
+  const lookup = new Map(
+    report.sentences.map((sentence, index) => [
+      sentence.id,
+      { sentence, number: index + 1 },
+    ]),
+  );
+  const scope = new Map(
+    advancedScope(report).map((excerpt) => [excerpt.id, excerpt.parts]),
   );
   return (
     <section className={styles.panel} aria-label="GPT 심화 설명 결과">
@@ -99,21 +109,40 @@ export default function AdvancedPanel({
       </header>
       <div className={styles.result}>
         {explanation.notes.length ? (
-          explanation.notes.map((note) => (
-            <article key={note.sentenceId}>
-              <h3>{numbers.get(note.sentenceId)}번 문장</h3>
-              <blockquote>{note.evidence}</blockquote>
-              <p>{note.reason}</p>
-              <p className={styles.suggestion}>{note.suggestion}</p>
-              <button
-                type="button"
-                className={styles.secondary}
-                onClick={() => onEditSentence(note.sentenceId)}
-              >
-                {numbers.get(note.sentenceId)}번 문장 수정하기
-              </button>
-            </article>
-          ))
+          explanation.notes.map((note) => {
+            const item = lookup.get(note.sentenceId);
+            if (!item) return null;
+            const { sentence, number } = item;
+            const parts = scope.get(note.sentenceId);
+            const rewrite =
+              parts?.length === 1 && parts[0] === sentence.text
+                ? validRewrite(sentence, note.rewrite)
+                : undefined;
+            return (
+              <article key={note.sentenceId}>
+                <h3>{number}번 문장</h3>
+                <blockquote>{note.evidence}</blockquote>
+                <p>{note.reason}</p>
+                <p className={styles.suggestion}>{note.suggestion}</p>
+                {rewrite && (
+                  <RewriteProposal
+                    sentence={sentence}
+                    number={number}
+                    replacement={rewrite}
+                    appliedRewrites={appliedRewrites}
+                    onApplyRewrite={onApplyRewrite}
+                  />
+                )}
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => onEditSentence(note.sentenceId)}
+                >
+                  {number}번 문장 수정하기
+                </button>
+              </article>
+            );
+          })
         ) : (
           <p>이번 요청에서 원문 근거와 함께 제시된 추가 설명이 없습니다.</p>
         )}

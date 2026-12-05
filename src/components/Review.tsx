@@ -21,13 +21,16 @@ import {
 } from 'lucide-react';
 import type { Report, Options } from '../lib/types';
 import AiEstimateCard from './AiEstimateCard';
+import SentenceRewrites from './SentenceRewrites';
+import type { RewriteActions } from '../lib/rewrites';
 import ReferenceComparison from './ReferenceComparison';
 import styles from './Review.module.css';
 
 type Sentence = Report['sentences'][number];
 type Status = Sentence['status'];
 type Filter = Status | 'all';
-type Props = {
+type Props = RewriteActions & {
+  revisionTools?: React.ReactNode;
   report: Report;
   reference: string;
   onReferenceChange: (value: string) => void;
@@ -132,6 +135,9 @@ function markExclusions(sentence: Sentence, source: string) {
 
 export default function Review({
   report,
+  revisionTools,
+  onApplyRewrite,
+  appliedRewrites,
   reference,
   onReferenceChange,
   previous,
@@ -238,7 +244,7 @@ export default function Review({
           </div>
           <h1>검사 결과</h1>
           <p>
-            표시된 문장을 선택해 글에서 발견한 특징과 점검 방법을 확인하세요.
+            AI 사용률 추정치를 확인하고, 원하는 개선 문장을 골라 과제 수정본에 반영하세요.
           </p>
         </div>
         <div className={styles.actions}>
@@ -268,6 +274,13 @@ export default function Review({
         onEditPassage={onEditPassage}
       />
       {supplement}
+      <SentenceRewrites
+        sentences={report.sentences}
+        appliedRewrites={appliedRewrites}
+        onApplyRewrite={onApplyRewrite}
+      />
+
+      {revisionTools}
 
       <section className={styles.summary} aria-label="검사 요약">
         <div className={styles.summaryTitle}>

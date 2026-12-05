@@ -28,8 +28,10 @@ export class TextOutput {
     if (this.length > MAX_TEXT) oversized();
     this.chunks.push(text);
   }
+  get size() { return this.length; }
+  raw() { return this.chunks.join(''); }
   result() {
-    return this.chunks.join('').replace(/\r\n?/gu, '\n').replace(/[\x00-\x08\x0e-\x1f\x7f]/gu, '')
+    return this.raw().replace(/\r\n?/gu, '\n').replace(/[\x00-\x08\x0e-\x1f\x7f]/gu, '')
       .replace(/[\x0b\x0c\u2028\u2029]/gu, '\n').replace(/(?<![ \t])[ \t]+\n/gu, '\n').replace(/\n{3,}/gu, '\n\n').trim();
   }
 }

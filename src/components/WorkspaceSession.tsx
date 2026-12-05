@@ -9,6 +9,7 @@ import type {
   InputMethod,
   CollectionReceipt,
 } from '../lib/collection-ui';
+import type { SelectedDocument, SourceDocument } from '../lib/document-input';
 import type { AdvancedOutcome } from '../lib/run-check';
 
 function useWritingSession() {
@@ -17,15 +18,31 @@ function useWritingSession() {
   const [inputMethod, setInputMethod] = useState<InputMethod>('paste');
   const [receipt, setReceipt] = useState<CollectionReceipt | null>(null);
   const [text, setText] = useState('');
+  const [selectedDocument, setSelectedDocument] =
+    useState<SelectedDocument | null>(null);
+  const [sourceDocument, setSourceDocument] = useState<SourceDocument | null>(
+    null,
+  );
+  const [appliedRewrites, setAppliedRewrites] = useState<
+    ReadonlyMap<string, string>
+  >(() => new Map());
   const [reference, setReference] = useState('');
   const [options, setOptions] = useState<Options>(defaultOptions);
   const [report, setReport] = useState<Report | null>(null);
   const [previous, setPrevious] = useState<Report | null>(null);
   const [view, setView] = useState<'edit' | 'review'>('edit');
-  const [advancedMemory] = useState(() => new WeakMap<Report, AdvancedOutcome>());
+  const [advancedMemory] = useState(
+    () => new WeakMap<Report, AdvancedOutcome>(),
+  );
   return {
     text,
     setText,
+    selectedDocument,
+    setSelectedDocument,
+    sourceDocument,
+    setSourceDocument,
+    appliedRewrites,
+    setAppliedRewrites,
     reference,
     setReference,
     options,

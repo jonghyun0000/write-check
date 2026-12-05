@@ -29,6 +29,7 @@ import {
   type Field,
 } from '../lib/collection-ui';
 import Link from 'next/link';
+import type { SelectedDocument } from '../lib/document-input';
 import { TransferPreview } from './AdvancedPanel';
 import { ADVANCED_LIMITS } from '../server/advanced-scope';
 import { ArchiveChoice } from './CollectionControls';
@@ -36,6 +37,7 @@ import styles from './Editor.module.css';
 
 interface EditorProps {
   fileImport: React.ReactNode;
+  selectedDocument: SelectedDocument | null;
   onGuide: () => void;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
   advanced: boolean;
@@ -54,6 +56,7 @@ interface EditorProps {
   onOptionsChange: (options: Options) => void;
   onSubmit: (accessCode: string) => void;
   busy: boolean;
+  previewPending: boolean;
   error: string;
   onExample: () => void;
 }
@@ -69,6 +72,7 @@ const formatCount = new Intl.NumberFormat('ko-KR');
 
 export default function Editor({
   fileImport,
+  selectedDocument,
   onGuide,
   inputRef,
   advanced,
@@ -79,6 +83,7 @@ export default function Editor({
   onOptionsChange,
   onSubmit,
   busy,
+  previewPending,
   error,
   onExample,
   field,
@@ -121,8 +126,9 @@ export default function Editor({
   const selectedCount = exclusions.filter(
     ({ key }) => options.exclude[key],
   ).length;
-  const empty = !text.trim();
-  const problem = overLimit
+  const empty = !selectedDocument && !text.trim();
+  const submissionTooLong = !selectedDocument && overLimit;
+  const problem = submissionTooLong
     ? `한 번에 ${formatCount.format(MAX_CHARS)}자까지 점검할 수 있어요. ${formatCount.format(characters - MAX_CHARS)}자를 줄여 주세요.`
     : showEmptyError && empty
       ? '점검할 글을 한 글자 이상 입력해 주세요.'
@@ -130,7 +136,7 @@ export default function Editor({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || overLimit) return;
+    if (busy || previewPending || submissionTooLong) return;
     if (empty) {
       setShowEmptyError(true);
       inputRef.current?.focus();
@@ -159,7 +165,7 @@ export default function Editor({
     )
       return;
     event.preventDefault();
-    if (event.repeat || busy || overLimit) return;
+    if (event.repeat || busy || previewPending || submissionTooLong) return;
     if (advanced) submitButton.current?.focus();
     else event.currentTarget.requestSubmit();
   }
@@ -275,7 +281,21 @@ export default function Editor({
               요청과 응답은 악용 방지를 위해 기본 최대 30일간 보관될 수
               있습니다.
             </p>
-            <TransferPreview text={text} options={options} />
+            {selectedDocument && !selectedDocument.preview ? (
+              <p>
+                전송할 구절을 먼저 보려면 선택한 파일에서 ‘본문 추출하기’를
+                누르세요.
+              </p>
+            ) : (
+              <TransferPreview
+                text={selectedDocument?.preview?.text ?? text}
+                options={
+                  selectedDocument
+                    ? { ...options, includeParagraphs: [] }
+                    : options
+                }
+              />
+            )}
             <div className={styles.transferLinks}>
               <a
                 href="https://developers.openai.com/api/docs/guides/your-data"
@@ -315,7 +335,7 @@ export default function Editor({
             ref={submitButton}
             className={styles.submit}
             aria-describedby={advanced ? id + '-transfer' : undefined}
-            disabled={busy || overLimit}
+            disabled={busy || previewPending || submissionTooLong}
             aria-keyshortcuts={
               advanced ? undefined : 'Control+Enter Meta+Enter'
             }
@@ -330,8 +350,12 @@ export default function Editor({
                 ? 'GPT 분석 중'
                 : '기본 점검 중'
               : advanced
-                ? '동의하고 GPT 분석하기'
-                : '문장 점검하기'}
+                ? selectedDocument
+                  ? '동의하고 파일 GPT 검사'
+                  : '동의하고 GPT 분석하기'
+                : selectedDocument
+                  ? '파일 바로 검사'
+                  : '문장 점검하기'}
           </button>
         </div>
       </div>

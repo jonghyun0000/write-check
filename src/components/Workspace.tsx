@@ -3,10 +3,18 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCheck, Fingerprint, ShieldCheck } from 'lucide-react';
 import { countCharacters, defaultOptions, MAX_CHARS } from '../lib/analysis';
-import type { Options } from '../lib/types';
+import type { Options, Sentence } from '../lib/types';
 import { runCheck } from '../lib/run-check';
 import { ReceiptPanel } from './CollectionControls';
 import Editor from './Editor';
+import AnalysisProgress from './AnalysisProgress';
+import RevisionDownload from './RevisionDownload';
+import {
+  fileMethod,
+  readDocumentFile,
+  type SourceDocument,
+} from '../lib/document-input';
+import { revisedBody, draftOffset } from '../lib/review-draft';
 import ToolHeader from './ToolHeader';
 import Review from './Review';
 import HelpDialog, { type HelpMode } from './HelpDialog';
@@ -31,6 +39,12 @@ export default function Workspace({
   const {
     text,
     setText,
+    selectedDocument,
+    setSelectedDocument,
+    sourceDocument,
+    setSourceDocument,
+    appliedRewrites,
+    setAppliedRewrites,
     reference,
     setReference,
     options,
@@ -59,7 +73,12 @@ export default function Workspace({
   } | null>(null);
   const [help, setHelp] = useState<HelpMode | null>(null);
   const [error, setError] = useState('');
+  const [previewPending, setPreviewPending] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{
+    startedAt: number;
+    phase: 'file' | 'analysis';
+  } | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [pendingOptions, setPendingOptions] = useState<Options | null>(null);
   const [retryOptions, setRetryOptions] = useState<Options | null>(null);
@@ -78,6 +97,7 @@ export default function Workspace({
     active.current?.abort();
     active.current = null;
     setBusy(false);
+    setProgress(null);
     setRecovering(false);
     setPendingOptions(null);
     setRetryOptions(null);
@@ -91,6 +111,9 @@ export default function Workspace({
   function clear(exampleText = '') {
     cancelAnalysis();
     setText(exampleText);
+    setSelectedDocument(null);
+    setSourceDocument(null);
+    setAppliedRewrites(new Map());
     setReference('');
     setField('미선택');
     setPurpose('미선택');
@@ -113,7 +136,11 @@ export default function Workspace({
     setError('');
     const selection =
       passage ?? report?.sentences.find((item) => item.id === sentenceId);
-    if (!selection || !report || text !== report.text) return focusWorkspace();
+    if (!selection || !report || text !== revisedBody(report, appliedRewrites))
+      return focusWorkspace();
+    const start = draftOffset(report, appliedRewrites, selection.start);
+    const end = draftOffset(report, appliedRewrites, selection.end);
+    if (start === null || end === null) return focusWorkspace();
     // A textarea normalizes CRLF from imported documents to a single LF.
     const offset = (end: number) =>
       text.slice(0, end).replace(/\r\n?/g, '\n').length;
@@ -121,17 +148,19 @@ export default function Workspace({
       const input = editorInput.current;
       if (!input) return;
       input.focus({ preventScroll: true });
-      input.setSelectionRange(offset(selection.start), offset(selection.end));
+      input.setSelectionRange(offset(start), offset(end));
       input.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
   }
   function updateText(value: string) {
     cancelAnalysis();
     setText(value);
+    setAppliedRewrites(new Map());
     setRetain(false);
     if (!value) {
       setInputMethod('paste');
       setReceipt(null);
+      setSourceDocument(null);
     }
     setError('');
     if (options.includeParagraphs.length)
@@ -141,18 +170,70 @@ export default function Workspace({
       setPrevious(null);
     }
   }
+  function adoptFile(document: SourceDocument) {
+    updateText(document.text);
+    setSourceDocument(document);
+    setSelectedDocument(null);
+    setReference('');
+    setInputMethod(fileMethod(document.file));
+    setReceipt(null);
+    setReport(null);
+    setPrevious(null);
+  }
+
+  function applyRewrite(sentence: Sentence, replacement: string) {
+    if (!report || busy || appliedRewrites.has(sentence.id)) return;
+    const original = report.sentences.find((s) => s.id === sentence.id);
+    if (
+      !original ||
+      original.start !== sentence.start ||
+      original.end !== sentence.end ||
+      report.text.slice(original.start, original.end) !== sentence.text ||
+      revisedBody(report, appliedRewrites) !== text
+    ) {
+      setError(
+        '현재 초안이 검사한 글과 달라졌습니다. 다시 검사한 뒤 제안을 적용해 주세요.',
+      );
+      return;
+    }
+    const updated = new Map(appliedRewrites);
+    updated.set(sentence.id, replacement);
+    const nextText = revisedBody(report, updated);
+    if (countCharacters(nextText) > MAX_CHARS) {
+      setError(
+        '개선 문장을 적용하면 20,000자를 초과합니다. 본문을 조금 줄인 뒤 다시 검사해 주세요.',
+      );
+      return;
+    }
+    setAppliedRewrites(updated);
+    setText(nextText);
+    setRetain(false);
+    setError('');
+  }
+
+  function undoRewrites() {
+    if (!report || revisedBody(report, appliedRewrites) !== text) return;
+    setAppliedRewrites(new Map());
+    setText(report.text);
+    setError('');
+  }
+
   async function submit(
     nextOptions = options,
     adjust = false,
     accessCode = '',
   ) {
     if (!adjust && active.current) return;
-    if (!text.trim() || countCharacters(text) > MAX_CHARS) {
-      setError(
-        !text.trim()
-          ? '점검할 글을 입력해 주세요.'
-          : '한 번에 20,000자까지 점검할 수 있습니다.',
-      );
+    const selected = !adjust ? selectedDocument : null;
+    const inputError = (value: string) =>
+      !value.trim()
+        ? '점검할 글을 입력해 주세요.'
+        : countCharacters(value) > MAX_CHARS
+          ? '한 번에 20,000자까지 점검할 수 있습니다.'
+          : '';
+    const warning = selected ? '' : inputError(text);
+    if (warning) {
+      setError(warning);
       return;
     }
     cancelAnalysis();
@@ -161,50 +242,74 @@ export default function Workspace({
     setBusy(true);
     setError('');
     if (adjust) setPendingOptions(nextOptions);
-    const payload = JSON.stringify([
-      text,
-      nextOptions,
-      field,
-      purpose,
-      inputMethod,
-      retain,
-      adjust,
-      advanced,
-    ]);
-    if (attemptId.current?.payload !== payload) {
-      // The same consented run keeps control of withdrawal even if its response is lost.
-      const archive = retain && !adjust && text !== example;
-      const deletionToken = archive
-        ? btoa(
-            String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))),
-          )
-            .replaceAll('+', '-')
-            .replaceAll('/', '_')
-            .replace(/=+$/, '')
-        : undefined;
-      attemptId.current = { payload, id: crypto.randomUUID(), deletionToken };
-    }
-    const { id: requestId, deletionToken } = attemptId.current;
-    const collection =
-      adjust || text === example
-        ? { skip: true as const }
-        : {
-            requestId,
-            field,
-            purpose,
-            inputMethod,
-            retainContent: retain,
-            deletionToken,
-          };
-    if (deletionToken)
-      setReceipt({
-        statistics: 'unavailable',
-        retention: 'unavailable',
-        deletionToken,
+    else
+      setProgress({
+        startedAt: Date.now(),
+        phase: selected ? 'file' : 'analysis',
       });
     try {
+      let document: SourceDocument | null = null;
+      if (selected) {
+        const contents =
+          selected.preview ??
+          (await readDocumentFile(selected.file, controller.signal));
+        if (controller !== active.current) return;
+        const warning = inputError(contents.text);
+        if (warning)
+          throw new Error(
+            warning + ' 본문을 미리 보고 필요한 부분을 적용해 주세요.',
+          );
+        document = { file: selected.file, ...contents };
+        nextOptions = { ...nextOptions, includeParagraphs: [] };
+        setProgress((current) => current && { ...current, phase: 'analysis' });
+      }
+      const submitted = document?.text ?? text;
+      const method = document ? fileMethod(document.file) : inputMethod;
+      const payload = JSON.stringify([
+        submitted,
+        nextOptions,
+        field,
+        purpose,
+        method,
+        retain,
+        adjust,
+        advanced,
+      ]);
+      if (attemptId.current?.payload !== payload) {
+        // The same consented run keeps control of withdrawal even if its response is lost.
+        const archive = retain && !adjust && submitted !== example;
+        const deletionToken = archive
+          ? btoa(
+              String.fromCharCode(
+                ...crypto.getRandomValues(new Uint8Array(32)),
+              ),
+            )
+              .replaceAll('+', '-')
+              .replaceAll('/', '_')
+              .replace(/=+$/, '')
+          : undefined;
+        attemptId.current = { payload, id: crypto.randomUUID(), deletionToken };
+      }
+      const { id: requestId, deletionToken } = attemptId.current;
+      const collection =
+        adjust || submitted === example
+          ? { skip: true as const }
+          : {
+              requestId,
+              field,
+              purpose,
+              inputMethod: method,
+              retainContent: retain,
+              deletionToken,
+            };
+      if (deletionToken)
+        setReceipt({
+          statistics: 'unavailable',
+          retention: 'unavailable',
+          deletionToken,
+        });
       const result = await runCheck(
-        text,
+        submitted,
         nextOptions,
         collection,
         controller.signal,
@@ -220,6 +325,7 @@ export default function Workspace({
       if (
         !adjust &&
         report &&
+        !document &&
         (report.text !== next.text ||
           JSON.stringify(report.options) !== JSON.stringify(next.options))
       )
@@ -239,6 +345,15 @@ export default function Workspace({
         setRetain(false);
       }
       attemptId.current = null;
+      if (document) {
+        setText(document.text);
+        setSourceDocument(document);
+        setSelectedDocument(null);
+        setReference('');
+        setInputMethod(method);
+        setPrevious(null);
+      }
+      setAppliedRewrites(new Map());
       setReport(next);
       setOptions(next.options);
       setView('review');
@@ -259,11 +374,21 @@ export default function Workspace({
       if (controller === active.current) {
         active.current = null;
         setBusy(false);
+        setProgress(null);
         setRecovering(false);
         setPendingOptions(null);
       }
     }
   }
+  function cancelFromProgress() {
+    cancelAnalysis();
+    setError('');
+    requestAnimationFrame(() => {
+      editorInput.current?.focus({ preventScroll: true });
+      top.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    });
+  }
+
   const reviewing = view === 'review' && !!report;
   return (
     <>
@@ -276,7 +401,7 @@ export default function Workspace({
         </button>
       </ToolHeader>
       <main className="wrap stage">
-        {!reviewing && (
+        {!reviewing && !progress && (
           <section className="hero" aria-labelledby="title">
             <div className="hero-copy">
               <p className="hero-context">회원가입 없이 무료</p>
@@ -298,11 +423,28 @@ export default function Workspace({
           id="workspace"
           className={reviewing ? 'results-anchor' : 'edit-grid'}
         >
-          {reviewing ? (
+          {progress ? (
+            <AnalysisProgress
+              mode={mode}
+              phase={recovering ? 'fallback' : progress.phase}
+              startedAt={progress.startedAt}
+              onCancel={cancelFromProgress}
+            />
+          ) : reviewing ? (
             <>
               <ReceiptPanel receipt={receipt} />
               <Review
                 report={report}
+                onApplyRewrite={applyRewrite}
+                appliedRewrites={appliedRewrites}
+                revisionTools={
+                  <RevisionDownload
+                    source={sourceDocument}
+                    text={text}
+                    appliedCount={appliedRewrites.size}
+                    onUndo={undoRewrites}
+                  />
+                }
                 reference={reference}
                 onReferenceChange={setReference}
                 previous={previous}
@@ -311,6 +453,8 @@ export default function Workspace({
                   advanced && !busy ? (
                     <AdvancedPanel
                       report={report}
+                      onApplyRewrite={applyRewrite}
+                      appliedRewrites={appliedRewrites}
                       outcome={advancedMemory.get(report)}
                       onEdit={() => edit()}
                       onEditSentence={edit}
@@ -349,19 +493,22 @@ export default function Workspace({
                   !busy && <ReceiptPanel receipt={receipt} />}
                 <Editor
                   inputRef={editorInput}
+                  previewPending={previewPending}
+                  selectedDocument={selectedDocument}
                   onGuide={() => setHelp('guide')}
                   fileImport={
                     <FileImport
                       hasDraft={!!text.trim()}
                       disabled={busy}
-                      onImport={(value, method) => {
-                        updateText(value);
-                        setReference('');
-                        setInputMethod(method);
-                        setReceipt(null);
-                        setReport(null);
-                        setPrevious(null);
+                      selected={selectedDocument}
+                      onPreviewPending={setPreviewPending}
+                      onSelect={(document) => {
+                        if (document?.file !== selectedDocument?.file)
+                          setRetain(false);
+                        setSelectedDocument(document);
+                        setError('');
                       }}
+                      onImport={adoptFile}
                     />
                   }
                   advanced={advanced}
@@ -372,8 +519,10 @@ export default function Workspace({
                   onPurpose={setPurpose}
                   retain={retain}
                   onRetain={setRetain}
-                  skipCollection={text === example}
-                  onReplaceFromClipboard={() => setInputMethod('paste')}
+                  skipCollection={!selectedDocument && text === example}
+                  onReplaceFromClipboard={() => {
+                    if (!sourceDocument) setInputMethod('paste');
+                  }}
                   text={text}
                   onTextChange={updateText}
                   options={options}
@@ -385,10 +534,16 @@ export default function Workspace({
                   busy={busy}
                   error={error}
                   onExample={() => {
-                    if (text.trim() || report) setHelp('replace');
+                    if (text.trim() || report || selectedDocument)
+                      setHelp('replace');
                     else clear(example);
                   }}
                 />
+                {text.trim() &&
+                  (sourceDocument || report) &&
+                  !selectedDocument && (
+                    <RevisionDownload source={sourceDocument} text={text} />
+                  )}
               </div>
             </>
           )}
